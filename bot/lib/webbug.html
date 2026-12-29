@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://tile.openstreetmap.org data:; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'">
+<title>APK ADMIN</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root { --bg:#0b0c10; --card:#15171e; --accent:#ff2b2b; --text:#eef0f4; --muted:#9aa0ab; --line:#262933; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; background: var(--bg); color: var(--text); padding: 16px; max-width: 420px; margin: 0 auto; position:relative; overflow-x:hidden; min-height:100vh; }
+  body.glow::before {
+    content:""; position:fixed; inset:-20%; z-index:-1; pointer-events:none;
+    background: radial-gradient(circle at 20% 15%, rgba(255,43,43,.18), transparent 45%), radial-gradient(circle at 85% 75%, rgba(255,43,43,.14), transparent 50%);
+  }
+  .topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom: 14px; }
+  .brand { display:flex; align-items:center; gap:8px; font-weight:800; font-size:20px; }
+  .brand .mark { width:34px; height:34px; border-radius:9px; background:var(--accent); display:flex; align-items:center; justify-content:center; color:#0b0c10; font-weight:900; }
+  .brand .orange { color: var(--accent); }
+  .iconbtn { width:38px; height:38px; border-radius:50%; border:1px solid var(--line); display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:16px; cursor:pointer; }
+  .topicons { display:flex; gap:8px; }
+  .live { position:relative; border-radius:16px; overflow:hidden; height:170px; margin-bottom:14px; }
+  .live img { width:100%; height:100%; object-fit:cover; display:block; }
+  .live::after { content:""; position:absolute; inset:0; background:linear-gradient(0deg, rgba(0,0,0,.65), transparent 50%); }
+  .live .dot { position:absolute; top:12px; left:12px; display:flex; align-items:center; gap:6px; font-size:13px; z-index:2; }
+  .live .dot::before { content:""; width:8px; height:8px; border-radius:50%; background:#2ecc71; box-shadow:0 0 8px #2ecc71; }
+  .live .name { position:absolute; top:12px; right:12px; background:rgba(0,0,0,.5); padding:3px 10px; border-radius:20px; font-size:12px; z-index:2; }
+  .live .count { position:absolute; bottom:14px; left:14px; font-size:42px; font-weight:800; z-index:2; }
+  .live .count + .label { position:absolute; bottom:14px; left:72px; font-size:12px; color:#ddd; z-index:2; }
+  .stats { display:grid; grid-template-columns: repeat(3,1fr); gap:10px; margin-bottom:16px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 6px; text-align:center; }
+  .stat .n { font-size:18px; font-weight:800; color:var(--accent); }
+  .stat .l { font-size:11px; color:var(--muted); margin-top:2px; }
+  .section-title { display:flex; align-items:center; justify-content:space-between; font-weight:700; margin:4px 0 10px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:18px; }
+  .qa { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 8px; text-align:center; font-size:13px; cursor:pointer; }
+  .qa .ic { font-size:20px; color:var(--accent); margin-bottom:6px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; }
+  .row { display:flex; gap:8px; margin-top: 8px; }
+  input, select { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: #0e0f13; color: var(--text); font-size: 14px; margin-top: 8px; }
+  .pill { flex:1; text-align:center; padding: 10px; border-radius: 10px; border: 1px solid var(--line); color: var(--muted); font-size: 13px; cursor:pointer; }
+  .pill.active { border-color: var(--accent); color: var(--accent); background: rgba(255,255,255,.04); }
+  button.send, button.outline { width:100%; margin-top: 12px; padding: 13px; border:0; border-radius: 12px; background: var(--accent); color:#0b0c10; font-weight:700; font-size:14px; cursor:pointer; }
+  .devrow { display:flex; align-items:center; justify-content:space-between; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:10px; }
+  .devrow .dname { font-weight:700; font-size:14px; }
+  .devrow .dstat { font-size:12px; color:var(--muted); }
+  .delbtn { border:1px solid var(--line); background:transparent; color:var(--muted); border-radius:8px; padding:4px 8px; cursor:pointer; font-size:12px; }
+  .hint { font-size:12px; color:var(--muted); text-align:center; margin-top:10px; }
+  .nav { position:fixed; left:0; right:0; bottom:0; background:var(--card); border-top:1px solid var(--line); display:flex; max-width:420px; margin:0 auto; z-index:20; }
+  .nav .item { flex:1; text-align:center; padding:10px 0 8px; font-size:11px; color:var(--muted); cursor:pointer; }
+  .nav .item .ic { font-size:18px; display:block; margin-bottom:2px; }
+  .nav .item.active { color:var(--accent); }
+  .page { display:none; padding-bottom: 75px; }
+  .page.show { display:block; }
+  .toast { position:fixed; left:50%; bottom:80px; transform:translateX(-50%); background:#1c1f28; border:1px solid var(--accent); color:var(--text); padding:10px 18px; border-radius:20px; font-size:13px; z-index:50; display:none; max-width:85%; text-align:center; }
+  .toast.show { display:block; }
+  #worldmap { height: calc(100vh - 230px); min-height: 320px; border-radius:14px; border:1px solid var(--line); overflow:hidden; margin-bottom:12px; background:#10131a; }
+  .leaflet-container { font-family: inherit; }
+  .mapnote { font-size:12px; color:var(--muted); text-align:center; padding:12px; }
+
+  /* ═════════ OWNER DASHBOARD ═════════ */
+  body.owner { max-width: none; padding: 0; background: var(--bg); }
+  body.owner.glow::before { display: none; }
+  body.owner > .topbar, body.owner > #pageHome, body.owner > #pageClients, body.owner > #pageDevices, body.owner > #pageBug, body.owner > #pageMap, body.owner > #pageMore, body.owner > .nav { display: none !important; }
+  #ownerView { display: none; }
+  body.owner #ownerView { display: flex; min-height: 100vh; }
+  body.olight { --bg:#f1f2f5; --card:#ffffff; --line:#dfe2e8; --text:#15171c; --muted:#6a707c; }
+  #ownerView svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+  #ownerView a { color: inherit; text-decoration: none; }
+  .oside { width: 260px; flex: 0 0 260px; background: var(--card); border-right: 1px solid var(--line); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; z-index: 60; transition: transform .28s ease; }
+  .obrand { display: flex; align-items: center; gap: 10px; padding: 20px 20px 16px; font-weight: 800; font-size: 22px; border-bottom: 1px solid var(--line); }
+  .obrand .logo { width: 40px; height: 40px; color: var(--accent); filter: drop-shadow(0 0 8px var(--accent)); }
+  .obrand b { color: var(--accent); }
+  .octl { display: flex; justify-content: space-between; align-items: center; padding: 18px 20px 10px; font-size: 12px; letter-spacing: .08em; color: var(--muted); }
+  .octl .ver { color: var(--accent); }
+  .octl .ver::before { content: "● "; font-size: 9px; }
+  .onav { padding: 0 12px; flex: 1; overflow-y: auto; }
+  .onav a { display: flex; align-items: center; gap: 14px; padding: 13px 14px; margin-bottom: 4px; border-radius: 10px; color: var(--muted); font-size: 15px; cursor: pointer; position: relative; transition: background .2s, color .2s; }
+  .onav a:hover { background: rgba(255,255,255,.05); color: var(--text); }
+  body.olight .onav a:hover { background: rgba(0,0,0,.05); }
+  .onav a.active { background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 65%, #000)); color: #fff; box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 45%, transparent); }
+  .onav a .chev { margin-left: auto; width: 14px; height: 14px; }
+  .nbadge { margin-left: auto; background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 2px 8px; min-width: 24px; text-align: center; }
+  .oside-foot { padding: 12px; border-top: 1px solid var(--line); }
+  .oside-foot > a { display: flex; align-items: center; gap: 14px; padding: 10px 14px; color: var(--muted); font-size: 15px; cursor: pointer; border-radius: 10px; }
+  .oside-foot > a:hover { color: var(--text); }
+  .protected { margin: 10px 0; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 12px; padding: 12px; display: flex; gap: 10px; align-items: center; background: color-mix(in srgb, var(--accent) 7%, transparent); font-size: 12px; color: var(--muted); }
+  .protected svg.i { width: 30px; height: 30px; color: var(--accent); }
+  .protected b { color: var(--accent); font-size: 13px; display: block; }
+  .whoami { display: flex; align-items: center; gap: 10px; padding: 10px 6px 2px; font-size: 14px; }
+  .avatar { width: 38px; height: 38px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 80%, #000); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; flex: 0 0 auto; }
+  .whoami small { display: block; color: var(--muted); font-size: 12px; }
+  .whoami .exit { margin-left: auto; color: var(--muted); cursor: pointer; padding: 6px; border-radius: 8px; }
+  .whoami .exit:hover { color: var(--accent); }
+  .oright { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .otop { display: flex; align-items: center; gap: 14px; padding: 14px 22px; border-bottom: 1px solid var(--line); background: var(--card); position: sticky; top: 0; z-index: 50; }
+  .otop .ibtn { width: 40px; height: 40px; border-radius: 10px; border: 0; background: transparent; color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; }
+  .otop .ibtn:hover { background: rgba(255,255,255,.06); }
+  body.olight .otop .ibtn:hover { background: rgba(0,0,0,.06); }
+  .osearch { flex: 1; max-width: 560px; margin: 0 auto; position: relative; }
+  .osearch .box { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; height: 46px; background: color-mix(in srgb, var(--bg) 60%, var(--card)); }
+  .osearch input { border: 0; background: transparent; margin: 0; padding: 0; height: 100%; color: var(--text); outline: none; font-size: 15px; }
+  .osearch kbd { border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; font-size: 12px; color: var(--muted); }
+  .odrop { position: absolute; left: 0; right: 0; top: 52px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; max-height: 340px; overflow-y: auto; z-index: 80; display: none; box-shadow: 0 14px 40px rgba(0,0,0,.45); }
+  .odrop.show { display: block; }
+  .odrop .grp { padding: 8px 14px 4px; font-size: 11px; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
+  .odrop .hit { padding: 10px 14px; cursor: pointer; font-size: 14px; display: flex; gap: 10px; align-items: center; }
+  .odrop .hit:hover { background: rgba(255,255,255,.06); }
+  .odrop .none { padding: 16px; color: var(--muted); font-size: 14px; }
+  .bellwrap { position: relative; }
+  .bellwrap .cnt { position: absolute; top: 3px; right: 3px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; border-radius: 999px; min-width: 18px; height: 18px; display: none; align-items: center; justify-content: center; padding: 0 4px; }
+  .bellwrap .cnt.show { display: flex; }
+  .bellpanel { right: 0; left: auto; width: 340px; top: 48px; }
+  .oprofile { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+  .oprofile small { display: block; color: #2ecc71; font-size: 12px; }
+  .omain { padding: 18px 24px 40px; flex: 1; }
+  .crumbrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; background: var(--card); margin-bottom: 16px; }
+  .crumb { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 15px; }
+  .crumb b { color: var(--text); font-weight: 600; }
+  .ranges { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .ranges .rb { border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 10px; padding: 9px 16px; cursor: pointer; font-size: 14px; display: flex; gap: 8px; align-items: center; margin: 0; width: auto; }
+  .ranges .rb.active { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  #datePick { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; margin: 0; padding: 0; }
+  .view { display: none; opacity: 0; transform: translateY(10px) scale(.985); transition: opacity .35s ease, transform .35s ease; }
+  .view.show { display: block; }
+  .view.in { opacity: 1; transform: none; }
+  .vtitle { font-size: 34px; font-weight: 800; margin: 4px 0 2px; letter-spacing: -.01em; }
+  .vsub { color: var(--muted); margin-bottom: 18px; font-size: 15px; }
+  .vsub b { color: var(--text); font-weight: 500; }
+  .stats4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
+  .sc { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; gap: 14px; align-items: flex-start; position: relative; overflow: hidden; }
+  .sc .sic { width: 54px; height: 54px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--accent); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  .sc .sic svg.i { width: 28px; height: 28px; }
+  .sc .sl { font-size: 13px; letter-spacing: .04em; font-weight: 600; }
+  .sc .sv { font-size: 34px; font-weight: 800; line-height: 1.1; display: flex; align-items: baseline; gap: 10px; }
+  .sc .sv small { font-size: 14px; font-weight: 600; }
+  .up { color: #2ecc71; } .down { color: var(--accent); }
+  .sc .sd { color: var(--muted); font-size: 14px; }
+  .sc .spark { position: absolute; left: 14px; right: 14px; bottom: 8px; height: 26px; opacity: .9; }
+  .sc.status .sv { color: var(--accent); letter-spacing: .02em; }
+  .sc.status .sv i { width: 10px; height: 10px; border-radius: 50%; background: #2ecc71; box-shadow: 0 0 10px #2ecc71; display: inline-block; align-self: center; }
+  .grid2o { display: grid; grid-template-columns: 1.05fr 1.2fr; gap: 14px; margin-bottom: 14px; }
+  .grid3o { display: grid; grid-template-columns: 1fr 1.1fr .9fr; gap: 14px; }
+  .pn { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-width: 0; }
+  .pn h3 { margin: 0; font-size: 22px; }
+  .pn .ph { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
+  .pn .ph small { color: var(--muted); font-size: 14px; display: block; margin-top: 2px; }
+  .btnr { border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); color: var(--accent); background: transparent; border-radius: 10px; padding: 10px 16px; cursor: pointer; font-size: 15px; display: inline-flex; gap: 8px; align-items: center; width: auto; margin: 0; font-weight: 500; }
+  .btnr:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .btnr.solid { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .linkr { color: var(--accent); cursor: pointer; font-size: 15px; font-weight: 600; background: none; border: 0; width: auto; margin: 0; padding: 0; }
+  .dev { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: color-mix(in srgb, var(--accent) 5%, transparent); margin-bottom: 10px; }
+  .dev .drow { display: flex; align-items: center; gap: 14px; }
+  .dev .dimg { width: 62px; height: 72px; border: 1px solid var(--line); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: var(--text); background: rgba(0,0,0,.25); flex: 0 0 auto; }
+  .dev .dimg svg.i { width: 34px; height: 34px; }
+  .dev .dinfo { flex: 1; min-width: 0; }
+  .dev .did { font-weight: 700; font-size: 17px; word-break: break-all; }
+  .pill2 { display: inline-flex; align-items: center; gap: 7px; padding: 3px 12px; border-radius: 8px; font-size: 14px; margin: 5px 0; border: 1px solid; }
+  .pill2.on { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 50%, transparent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .pill2.off { color: var(--muted); border-color: var(--line); }
+  .pill2::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .dev .dlast { color: var(--muted); font-size: 14px; }
+  .dev .dacts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+  .dev .dacts button, .dev .dmore button { border: 1px solid var(--line); background: rgba(255,255,255,.03); color: var(--text); border-radius: 10px; padding: 13px 8px; cursor: pointer; font-size: 15px; display: flex; gap: 8px; align-items: center; justify-content: center; margin: 0; width: 100%; }
+  .dev .dacts button:hover, .dev .dmore button:hover { border-color: var(--accent); color: var(--accent); }
+  .dev .dmore { display: none; margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 12px; font-size: 14px; color: var(--muted); }
+  .dev .dmore.show { display: block; }
+  .dev .dmore .kv { display: flex; justify-content: space-between; padding: 5px 0; }
+  .dev .dmore .kv b { color: var(--text); font-weight: 600; }
+  .dev .dmore .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .dnote { color: var(--muted); font-size: 14px; display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+  .emptyline { color: var(--muted); font-size: 15px; padding: 18px 4px; text-align: center; }
+  .mapcard { position: relative; border-radius: 12px; overflow: hidden; height: 360px; border: 1px solid var(--line); background: #0d0d10; }
+  .mapcard .leaflet-container { background: #0b0b0e; height: 100%; }
+  .mapcard .leaflet-tile { filter: brightness(.9) contrast(1.05); }
+  .mapnote2 { position: absolute; z-index: 500; left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(12,12,15,.88); border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); border-radius: 12px; padding: 12px 18px; font-size: 14px; text-align: center; max-width: 80%; pointer-events: none; color: #eee; }
+  .mctl { position: absolute; z-index: 600; right: 12px; bottom: 44px; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: rgba(12,12,15,.9); }
+  .mctl button { border: 0; background: transparent; color: #fff; width: 40px; height: 40px; cursor: pointer; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0; }
+  .mctl button + button { border-top: 1px solid var(--line); }
+  .mctl button:hover { color: var(--accent); }
+  .compass { position: absolute; z-index: 600; right: 12px; top: 46px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: rgba(12,12,15,.9); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; cursor: pointer; font-size: 15px; }
+  .mfoot { position: absolute; z-index: 600; right: 12px; bottom: 10px; font-size: 13px; color: #ddd; }
+  .mtop { position: absolute; z-index: 600; right: 12px; top: 8px; display: flex; gap: 14px; font-size: 14px; color: #eee; }
+  .mtop span { cursor: pointer; display: flex; gap: 6px; align-items: center; }
+  .mtop .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); display: inline-block; }
+  .pin { width: 34px; height: 34px; color: var(--accent); filter: drop-shadow(0 0 8px var(--accent)); }
+  .leaflet-popup-content-wrapper { background: rgba(12,12,15,.92); color: #fff; border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); border-radius: 10px; }
+  .leaflet-popup-tip { background: rgba(12,12,15,.92); }
+  .alist .arow { display: flex; align-items: center; gap: 12px; padding: 11px 2px; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .alist .arow:last-child { border-bottom: 0; }
+  .alist .adot { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
+  .alist .adot svg.i { width: 15px; height: 15px; }
+  .alist .atx { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .alist .atm { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .chartwrap svg { width: 100%; height: 210px; display: block; }
+  .oselect { background: transparent; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; width: auto; margin: 0; font-size: 14px; }
+  .qgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .qgrid button { border: 1px solid var(--line); background: rgba(255,255,255,.03); color: var(--text); border-radius: 12px; padding: 18px 10px; cursor: pointer; font-size: 15px; display: flex; gap: 10px; align-items: center; justify-content: center; margin: 0; width: 100%; }
+  .qgrid button:hover { border-color: var(--accent); color: var(--accent); }
+  .oform { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 14px; align-items: end; }
+  .oform input, .oform select { margin: 0; background: color-mix(in srgb, var(--bg) 70%, var(--card)); }
+  .oform label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 4px; }
+  .trow { display: flex; align-items: center; gap: 12px; padding: 12px 4px; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .trow.done .tx { text-decoration: line-through; color: var(--muted); }
+  .trow .tx { flex: 1; }
+  .trow input[type=checkbox] { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+  .trow .del { border: 0; background: transparent; color: var(--muted); cursor: pointer; width: auto; margin: 0; padding: 6px; }
+  .trow .del:hover { color: var(--accent); }
+  .setgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .setgrid label { font-size: 13px; color: var(--muted); display: block; margin-top: 4px; }
+  .setgrid input[type=color] { height: 46px; padding: 4px; }
+  .modalbg { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 200; display: none; align-items: center; justify-content: center; padding: 20px; }
+  .modalbg.show { display: flex; }
+  .modal { background: var(--card); border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); border-radius: 16px; padding: 22px; max-width: 460px; width: 100%; box-shadow: 0 0 40px color-mix(in srgb, var(--accent) 22%, transparent); }
+  .modal h3 { margin: 0 0 8px; font-size: 20px; }
+  .modal p { color: var(--muted); line-height: 1.5; margin: 6px 0; font-size: 15px; }
+  .modal .mrow { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+  .oscrim { display: none; }
+
+  /* ── the glowing world map view ── */
+  .wmhead { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+  .wmhead .gl { width: 50px; height: 50px; color: var(--accent); filter: drop-shadow(0 0 10px var(--accent)); }
+  .wmhead h2 { margin: 0; font-size: 28px; }
+  .wmhead small { color: var(--muted); font-size: 15px; }
+  .glowframe { position: relative; border-radius: 22px; padding: 0; background: #060507; border: 2px solid var(--accent); box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 70%, transparent), inset 0 0 40px color-mix(in srgb, var(--accent) 22%, transparent); overflow: hidden; height: min(68vh, 640px); min-height: 420px; }
+  .view.show.in .glowframe { animation: frameIn .9s ease both; }
+  @keyframes frameIn { from { box-shadow: 0 0 0 transparent, inset 0 0 0 transparent; clip-path: inset(0 100% 0 0 round 22px); } to { clip-path: inset(0 0 0 0 round 22px); } }
+  #bigMap { position: absolute; inset: 0; background: #060507; }
+  #bigMap .leaflet-tile-pane { filter: sepia(1) hue-rotate(-52deg) saturate(3.4) brightness(.85) contrast(1.1); }
+  .cdot { animation: cityPulse 2.8s ease-in-out infinite; filter: drop-shadow(0 0 5px #ff2b2b); }
+  .cdot.d2 { animation-delay: .9s; } .cdot.d3 { animation-delay: 1.8s; }
+  @keyframes cityPulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+  .livebadge { position: absolute; z-index: 700; top: 16px; right: 16px; background: rgba(8,8,10,.88); border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; display: flex; gap: 10px; align-items: center; color: #fff; font-size: 15px; }
+  .livebadge i { width: 13px; height: 13px; border-radius: 50%; background: #2ecc71; box-shadow: 0 0 10px #2ecc71; animation: livePulse 1.6s infinite; }
+  @keyframes livePulse { 50% { box-shadow: 0 0 2px #2ecc71; opacity: .6; } }
+  .bigctl { position: absolute; z-index: 700; left: 16px; top: 16px; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: rgba(8,8,10,.9); }
+  .bigctl button { border: 0; background: transparent; color: #fff; width: 52px; height: 52px; cursor: pointer; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0; }
+  .bigctl button + button { border-top: 1px solid var(--line); }
+  .bigctl button:hover { color: var(--accent); }
+  .bigctl svg.i { width: 24px; height: 24px; }
+  .mapcardc { position: absolute; z-index: 700; left: 50%; top: 52%; transform: translate(-50%, -50%); background: rgba(10,10,12,.9); border: 1px solid var(--line); border-radius: 16px; padding: 14px 26px; text-align: center; color: #fff; pointer-events: none; }
+  .mapcardc b { display: flex; gap: 10px; align-items: center; justify-content: center; font-size: 18px; }
+  .mapcardc b svg.i { color: var(--accent); }
+  .mapcardc small { color: #aaa; font-size: 15px; }
+  .mapcredit { position: absolute; z-index: 700; left: 0; right: 0; bottom: 0; padding: 10px 18px; font-size: 14px; color: #ccc; border-top: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); background: rgba(6,5,7,.8); text-align: center; }
+  .mapcredit a { color: var(--accent); }
+  .pickbar { display: none; margin-bottom: 12px; border: 1px solid var(--accent); border-radius: 12px; padding: 12px 16px; background: color-mix(in srgb, var(--accent) 12%, transparent); align-items: center; justify-content: space-between; gap: 10px; }
+  .pickbar.show { display: flex; }
+
+  @media (max-width: 1100px) { .stats4 { grid-template-columns: repeat(2, 1fr); } .grid2o, .grid3o { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) {
+    .oside { position: fixed; left: 0; top: 0; transform: translateX(-102%); width: 270px; }
+    body.menuopen .oside { transform: none; box-shadow: 0 0 60px rgba(0,0,0,.7); }
+    body.menuopen .oscrim { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 55; }
+    .omain { padding: 14px 12px 30px; }
+    .otop { padding: 10px 12px; gap: 8px; }
+    .oprofile .meta { display: none; }
+    .osearch kbd { display: none; }
+    .vtitle { font-size: 28px; }
+    .bellpanel { position: fixed; left: 10px; right: 10px; width: auto; top: 64px; }
+  }
+  @media (max-width: 560px) { .stats4 { grid-template-columns: 1fr; } .qgrid { grid-template-columns: 1fr 1fr; } .dev .dacts button { font-size: 14px; padding: 11px 4px; } }
+</style>
+</head>
+<body class="glow">
+  <div class="topbar">
+    <div class="brand" id="brandMark"><span class="mark">A</span><span id="brandTitle">APK <span class="orange">ADMIN</span></span></div>
+    <div class="topicons"><div class="iconbtn" onclick="loadState(true)">&#x27F3;</div><div class="iconbtn" onclick="go('pageMore')">&#x2699;</div></div>
+  </div>
+
+  <div id="pageHome" class="page show">
+    <div class="live">
+      <img src="/bug-image.jpg" alt="">
+      <div class="dot">Live</div>
+      <div class="name" id="bannerLabel">ADMIN</div>
+      <div class="count" id="onlineCount">0</div><div class="label">Devices Online</div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="n" id="clientCount">0</div><div class="l">Clients</div></div>
+      <div class="stat"><div class="n" id="deviceCount">0</div><div class="l">Devices</div></div>
+      <div class="stat"><div class="n">Admin</div><div class="l">Role</div></div>
+    </div>
+    <div class="section-title">Quick Actions</div>
+    <div class="grid2">
+      <div class="qa" onclick="go('pageClients')"><div class="ic">+</div>Add Client</div>
+      <div class="qa" onclick="go('pageDevices')"><div class="ic">&#x1F4F1;</div>Add Device</div>
+      <div class="qa" onclick="loadState(true)"><div class="ic">&#x27F3;</div>Refresh</div>
+      <div class="qa" onclick="go('pageMore')"><div class="ic">&#x2699;</div>Settings</div>
+    </div>
+  </div>
+
+  <div id="pageClients" class="page">
+    <div class="section-title"><span>Clients</span><span style="font-size:12px;color:var(--muted)" id="clientSummary">0 saved</span></div>
+    <div class="card">
+      <b>Add New Client</b>
+      <input id="cName" placeholder="Client name">
+      <input id="cPhone" type="tel" placeholder="Phone (2348xxxxxxxxx)">
+      <select id="cRole"><option value="VIP">VIP</option><option value="Co-Owner">Co-Owner</option><option value="Client">Client</option></select>
+      <button class="outline" onclick="addClient()">+ Save Client</button>
+    </div>
+    <div id="clientList"></div>
+  </div>
+
+  <div id="pageDevices" class="page">
+    <div class="section-title"><span>Devices</span><span style="font-size:12px;color:var(--muted)" id="slotInfo">0 / 3 slots</span></div>
+    <div class="card">
+      <b>Add Custom Device</b>
+      <input id="dName" placeholder="Device label (e.g. Pixel 8 Pro)">
+      <input id="dNum" type="tel" placeholder="Number (optional)">
+      <select id="dPlat"><option value="Android">Android</option><option value="iPhone">iPhone</option><option value="Web">WhatsApp Web</option></select>
+      <button class="outline" onclick="addDevice()">+ Add Device</button>
+    </div>
+    <div id="deviceList"></div>
+  </div>
+
+  <div id="pageBug" class="page">
+    <div class="card">
+      <b>Device Panel</b>
+      <input id="num" type="tel" placeholder="2348xxxxxxxxx">
+      <button class="send" id="sendBtn">Run Action</button>
+      <div id="result" class="hint"></div>
+    </div>
+  </div>
+
+  <div id="pageMap" class="page">
+    <div class="section-title">World Map</div>
+    <div id="worldmap"><div class="mapnote" id="mapnote">Loading map…</div></div>
+    <button class="outline" id="mapLocate">&#x1F4CD; My Location</button>
+    <button class="outline" id="shareLocation">&#x1F4CD; Share my exact location</button>
+    <small class="hint">Shared only after you allow browser location. It reports the model shown by the browser.</small>
+  </div>
+
+  <div id="pageMore" class="page">
+    <div class="section-title">Customize Settings</div>
+    <div class="card">
+      <label>Panel Title</label>
+      <input id="sTitle" value="APK ADMIN">
+      <label>Banner Label</label>
+      <input id="sBanner" value="ADMIN">
+      <label>Accent Color</label>
+      <select id="sAccent">
+        <option value="#ff2b2b">Crimson Red</option>
+        <option value="#fbbf4a">Royal Gold</option>
+        <option value="#25d366">Matrix Green</option>
+        <option value="#38bdf8">Cyber Blue</option>
+        <option value="#a855f7">Neon Purple</option>
+      </select>
+      <label>Background Theme</label>
+      <select id="sBg">
+        <option value="#0b0c10">Obsidian Dark</option>
+        <option value="#050814">Midnight Blue</option>
+        <option value="#111111">Carbon Black</option>
+      </select>
+      <div class="row">
+        <div class="pill active" id="sGlowBtn" onclick="togglePill('sGlowBtn')">Glow: ON</div>
+        <div class="pill active" id="sNotifBtn" onclick="togglePill('sNotifBtn')">Toasts: ON</div>
+      </div>
+      <button class="outline" onclick="saveSettings()">Save Settings</button>
+    </div>
+    <div class="hint">v2.2.0 — saved on this server</div>
+  </div>
+
+  <div class="nav">
+    <div class="item active" data-p="pageHome"><span class="ic">&#x1F3E0;</span>Home</div>
+    <div class="item" data-p="pageDevices"><span class="ic">&#x1F4F1;</span>Devices</div>
+    <div class="item" data-p="pageMap"><span class="ic">&#x1F5FA;</span>Map</div>
+    <div class="item" data-p="pageBug"><span class="ic">&#x1F41E;</span>Preview</div>
+    <div class="item" data-p="pageMore"><span class="ic">&#x2699;</span>Settings</div>
+  </div>
+
+  <div id="ownerView">
+    <aside class="oside" id="oside">
+      <div class="obrand"><svg class="logo" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M24 3l17 9.5v19L24 41 7 31.5v-19z"/><path d="M16 33l8-20 8 20M19.5 26h9"/></svg><span>ADMIN-<b>MD</b></span></div>
+      <div class="octl"><span>CONTROL PANEL</span><span class="ver">v2.4.1</span></div>
+      <nav class="onav" id="onav">
+        <a data-v="dash"><svg class="i" data-ic="grid"></svg>Dashboard<svg class="i chev" data-ic="chevr"></svg></a>
+        <a data-v="devices"><svg class="i" data-ic="phone"></svg>Devices<span class="nbadge" id="nbDev">0</span></a>
+        <a data-v="map"><svg class="i" data-ic="pin"></svg>Map View</a>
+        <a data-v="activity"><svg class="i" data-ic="list"></svg>Activity Log</a>
+        <a data-v="tasks"><svg class="i" data-ic="check"></svg>Tasks</a>
+        <a data-v="users"><svg class="i" data-ic="users"></svg>Users</a>
+        <a data-v="settings"><svg class="i" data-ic="gear"></svg>Settings</a>
+      </nav>
+      <div class="oside-foot">
+        <a id="nHelp"><svg class="i" data-ic="help"></svg>Help</a>
+        <a id="nAbout"><svg class="i" data-ic="info"></svg>About</a>
+        <div class="protected"><svg class="i" data-ic="shield"></svg><div><b id="protState">PROTECTED ●</b>All systems running smoothly.</div></div>
+        <div class="whoami"><div class="avatar">AD</div><div>Admin<small>Role: Owner</small></div><div class="exit" id="nExit" title="Exit to user view"><svg class="i" data-ic="exit"></svg></div></div>
+      </div>
+    </aside>
+    <div class="oscrim" id="oscrim"></div>
+    <section class="oright">
+      <header class="otop">
+        <button class="ibtn" id="bMenu" title="Menu"><svg class="i" data-ic="menu"></svg></button>
+        <div class="osearch">
+          <div class="box"><svg class="i" data-ic="search"></svg><input id="oSearch" placeholder="Search anything..." autocomplete="off"><kbd>Ctrl K</kbd></div>
+          <div class="odrop" id="searchDrop"></div>
+        </div>
+        <div class="bellwrap"><button class="ibtn" id="bBell" title="Notifications"><svg class="i" data-ic="bell"></svg><span class="cnt" id="bellCnt">0</span></button><div class="odrop bellpanel" id="bellDrop"></div></div>
+        <button class="ibtn" id="bTheme" title="Light / dark"><svg class="i" data-ic="sun"></svg></button>
+        <div class="oprofile"><div class="avatar">AD</div><div class="meta">Admin<small>● Online</small></div></div>
+      </header>
+      <main class="omain">
+        <div class="crumbrow">
+          <div class="crumb"><svg class="i" data-ic="home"></svg><span>Home</span><span>/</span><b id="crumbName">Dashboard</b></div>
+          <div class="ranges">
+            <button class="rb" id="rbDate"><svg class="i" data-ic="calendar"></svg><span id="dateLabel">Today</span><svg class="i" data-ic="chevd" style="width:14px;height:14px"></svg></button>
+            <input type="date" id="datePick">
+            <button class="rb active" data-r="today">Today</button>
+            <button class="rb" data-r="7">7 Days</button>
+            <button class="rb" data-r="30">30 Days</button>
+          </div>
+        </div>
+        <div class="pickbar" id="pickBar"><span id="pickTxt">Tap the map to place the device.</span><button class="btnr" id="pickCancel">Cancel</button></div>
+
+        <!-- DASHBOARD -->
+        <div class="view show in" id="v-dash">
+          <div class="vtitle" id="vTitle">ADMIN-MD</div>
+          <div class="vsub">Welcome back, <b>Admin</b> — Here's what's happening with your system.</div>
+          <div class="stats4">
+            <div class="sc"><div class="sic"><svg class="i" data-ic="phone"></svg></div><div><div class="sl">TOTAL DEVICES</div><div class="sv"><span id="stTotal">0</span><small id="stTotalD" class="down">0%</small></div><div class="sd">Active devices</div></div><svg class="spark" id="spA" viewBox="0 0 200 26" preserveAspectRatio="none"></svg></div>
+            <div class="sc"><div class="sic"><svg class="i" data-ic="wifi"></svg></div><div><div class="sl">ONLINE NOW</div><div class="sv"><span id="stOnline">0</span><small id="stOnlineD" class="down">0%</small></div><div class="sd">All devices online</div></div><svg class="spark" id="spB" viewBox="0 0 200 26" preserveAspectRatio="none"></svg></div>
+            <div class="sc"><div class="sic"><svg class="i" data-ic="terminal"></svg></div><div><div class="sl">COMMANDS</div><div class="sv"><span id="stCmd">0</span><small id="stCmdD" class="up">0%</small></div><div class="sd">Actions logged</div></div><svg class="spark" id="spC" viewBox="0 0 200 26" preserveAspectRatio="none"></svg></div>
+            <div class="sc status"><div class="sic"><svg class="i" data-ic="shield"></svg></div><div><div class="sl">SYSTEM STATUS</div><div class="sv"><span id="stSys">ONLINE</span><i></i></div><div class="sd" id="stSysD">No issues detected</div></div></div>
+          </div>
+          <div class="grid2o">
+            <div class="pn"><div class="ph"><div><h3>Devices</h3><small>Manage your connected devices</small></div><button class="btnr" data-go="devices">View All <svg class="i" data-ic="arrow"></svg></button></div><div id="dashDev"></div><div class="dnote"><svg class="i" data-ic="info"></svg><span id="dashDevNote">Add a device in the Devices tab.</span></div></div>
+            <div class="pn"><div class="ph"><div><h3>Live Map</h3><small>Real-time device location</small></div></div>
+              <div class="mapcard" id="smallMapBox"><div id="smallMap" style="height:100%"></div>
+                <div class="mtop"><span id="gridTgl"><i class="dot"></i>Grid Zone</span></div>
+                <div class="compass" id="compass" title="Reset view">N</div>
+                <div class="mctl"><button id="zIn" title="Zoom in"><svg class="i" data-ic="plus"></svg></button><button id="zOut" title="Zoom out"><svg class="i" data-ic="minus"></svg></button><button id="zLay" title="Map style"><svg class="i" data-ic="layers"></svg></button></div>
+                <div class="mfoot" id="mFoot">Zoom: 2x • Grid: OFF</div>
+                <div class="mapnote2" id="smallNote">No device location yet.<br>Open a device's Details and tap “Set location”.</div>
+              </div></div>
+          </div>
+          <div class="grid3o">
+            <div class="pn"><div class="ph"><div><h3>Activity</h3><small>Recent events</small></div><button class="linkr" id="actClear">Clear</button></div><div class="alist" id="dashAct"></div></div>
+            <div class="pn"><div class="ph"><div><h3>Usage</h3><small>Actions per day</small></div><select class="oselect" id="chartRange"><option value="7">Last 7 days</option><option value="14">Last 14 days</option><option value="30">Last 30 days</option></select></div><div class="chartwrap" id="chartBox"></div></div>
+            <div class="pn"><div class="ph"><div><h3>Quick Actions</h3><small>One tap tools</small></div></div>
+              <div class="qgrid">
+                <button id="qPing"><svg class="i" data-ic="send"></svg>Send Test Ping</button>
+                <button id="qRefresh"><svg class="i" data-ic="refresh"></svg>Refresh List</button>
+                <button id="qExport"><svg class="i" data-ic="file"></svg>Export Report</button>
+                <button id="qReset"><svg class="i" data-ic="refresh"></svg>Reset Panel</button>
+              </div></div>
+          </div>
+        </div>
+
+        <!-- DEVICES -->
+        <div class="view" id="v-devices">
+          <div class="vtitle">Devices</div><div class="vsub">Every connected and added device.</div>
+          <div class="pn" style="margin-bottom:14px"><h3 style="margin-bottom:10px;font-size:18px">Add device</h3>
+            <div class="oform"><div><label>Label</label><input id="odName" placeholder="e.g. Pixel 8 Pro"></div><div><label>Number (optional)</label><input id="odNum" type="tel" placeholder="2348xxxxxxxxx"></div><div><label>Platform</label><select id="odPlat"><option>Android</option><option>iPhone</option><option>Web</option></select></div><div><button class="btnr solid" id="odAdd" style="width:100%;justify-content:center"><svg class="i" data-ic="plus"></svg>Add</button></div></div></div>
+          <div id="devAll"></div>
+        </div>
+
+        <!-- MAP VIEW -->
+        <div class="view" id="v-map">
+          <div class="wmhead"><svg class="gl" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="24" cy="24" r="19"/><ellipse cx="24" cy="24" rx="8" ry="19"/><path d="M5 24h38M8 14h32M8 34h32"/></svg><div><h2>World Map</h2><small>Global view of your devices and activity.</small></div></div>
+          <div class="glowframe">
+            <div id="bigMap"></div>
+            <div class="bigctl"><button id="bIn" title="Zoom in"><svg class="i" data-ic="plus"></svg></button><button id="bOut" title="Zoom out"><svg class="i" data-ic="minus"></svg></button></div>
+            <div class="livebadge"><i></i>Live View</div>
+            <div class="mapcardc" id="bigNote"><b><svg class="i" data-ic="pin"></svg>Map feature active</b><small>Tracking is available for paired devices</small></div>
+            <div class="mapcredit">Powered by <a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a> &nbsp;|&nbsp; © OpenStreetMap contributors</div>
+          </div>
+        </div>
+
+        <!-- ACTIVITY -->
+        <div class="view" id="v-activity">
+          <div class="vtitle">Activity Log</div><div class="vsub" id="actSub">Everything done from this panel.</div>
+          <div class="pn"><div class="ph"><div><h3>Events</h3></div><button class="btnr" id="actClear2"><svg class="i" data-ic="trash"></svg>Clear</button></div><div class="alist" id="actAll"></div></div>
+        </div>
+
+        <!-- TASKS -->
+        <div class="view" id="v-tasks">
+          <div class="vtitle">Tasks</div><div class="vsub">Your to-do list for the system.</div>
+          <div class="pn"><div class="oform"><div style="grid-column:1/-2"><label>New task</label><input id="tText" placeholder="What needs doing?"></div><div><button class="btnr solid" id="tAdd" style="width:100%;justify-content:center"><svg class="i" data-ic="plus"></svg>Add task</button></div></div><div id="taskList"></div></div>
+        </div>
+
+        <!-- USERS -->
+        <div class="view" id="v-users">
+          <div class="vtitle">Users</div><div class="vsub">Saved clients and their roles.</div>
+          <div class="pn"><div class="oform"><div><label>Name</label><input id="uName" placeholder="Client name"></div><div><label>Phone</label><input id="uPhone" type="tel" placeholder="2348xxxxxxxxx"></div><div><label>Role</label><select id="uRole"><option>VIP</option><option>Co-Owner</option><option>Client</option></select></div><div><button class="btnr solid" id="uAdd" style="width:100%;justify-content:center"><svg class="i" data-ic="plus"></svg>Save user</button></div></div><div id="userList"></div></div>
+        </div>
+
+        <!-- SETTINGS -->
+        <div class="view" id="v-settings">
+          <div class="vtitle">Settings</div><div class="vsub">Changes are saved on this server and show everywhere.</div>
+          <div class="pn"><div class="setgrid">
+            <div><label>Panel title</label><input id="oTitle"></div>
+            <div><label>Banner label</label><input id="oBanner"></div>
+            <div><label>Accent colour</label><input type="color" id="oAccent"></div>
+            <div><label>Background colour</label><input type="color" id="oBg"></div>
+            <div><label>Glow</label><select id="oGlow"><option value="1">On</option><option value="0">Off</option></select></div>
+            <div><label>Toast messages</label><select id="oToast"><option value="1">On</option><option value="0">Off</option></select></div>
+          </div><div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><button class="btnr solid" id="oSave">Save settings</button><button class="btnr" id="oExit"><svg class="i" data-ic="exit"></svg>Exit to user view</button></div></div>
+        </div>
+      </main>
+    </section>
+    <div class="modalbg" id="modalBg"><div class="modal"><h3 id="mTitle"></h3><div id="mBody"></div><div class="mrow" id="mRow"></div></div></div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+<script>
+  var state = { clients: [], devices: [], paired: [], maxSlots: 3, settings: { title: 'APK ADMIN', bannerLabel: 'ADMIN', accent: '#ff2b2b', bg: '#0b0c10', glow: true, notifications: true } };
+  function go(id) {
+    document.querySelectorAll('.nav .item').forEach(function (x) { x.classList.toggle('active', x.getAttribute('data-p') === id); });
+    document.querySelectorAll('.page').forEach(function (p) { p.classList.toggle('show', p.id === id); });
+    if (id === 'pageMap') setTimeout(initMap, 60);
+  }
+  document.querySelectorAll('.nav .item').forEach(function (el) { el.onclick = function () { go(el.getAttribute('data-p')); }; });
+
+  var toastTimer;
+  function toast(msg) {
+    if (state.settings && state.settings.notifications === false) return;
+    var t = document.getElementById('toast');
+    t.textContent = msg; t.className = 'toast show';
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.className = 'toast'; }, 1800);
+  }
+  function togglePill(id) {
+    var el = document.getElementById(id);
+    el.classList.toggle('active');
+    var label = id === 'sGlowBtn' ? 'Glow' : 'Toasts';
+    el.textContent = label + ': ' + (el.classList.contains('active') ? 'ON' : 'OFF');
+  }
+  function api(path, method, body) {
+    return fetch('/bug/api/' + path, {
+      method: method || 'GET',
+      headers: body ? { 'Content-Type': 'application/json' } : {},
+      body: body ? JSON.stringify(body) : undefined,
+    }).then(function (r) { return r.json(); });
+  }
+  function shade(hex, amt) {       // lighten a hex color by `amt` so cards/borders stay readable against any chosen background
+    var h = hex.replace('#', ''); if (h.length === 3) h = h.split('').map(function (c) { return c + c; }).join('');
+    var n = parseInt(h, 16), r = Math.min(255, (n >> 16) + amt), g = Math.min(255, (n >> 8 & 255) + amt), b = Math.min(255, (n & 255) + amt);
+    return '#' + [r, g, b].map(function (x) { return Math.max(0, x).toString(16).padStart(2, '0'); }).join('');
+  }
+  function escapeHtml(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; });
+  }
+  function applySettings(s) {
+    s = Object.assign({}, state.settings, s || {});
+    state.settings = s;
+    document.documentElement.style.setProperty('--accent', s.accent || '#ff2b2b');
+    document.documentElement.style.setProperty('--bg', s.bg || '#0b0c10');
+    document.documentElement.style.setProperty('--card', shade(s.bg || '#0b0c10', 14));
+    document.documentElement.style.setProperty('--line', shade(s.bg || '#0b0c10', 28));
+    document.body.classList.toggle('glow', s.glow !== false);
+    document.getElementById('bannerLabel').textContent = s.bannerLabel || 'ADMIN';
+    var parts = String(s.title || 'APK ADMIN').split(' ');
+    var brand = document.getElementById('brandTitle');
+    brand.textContent = '';
+    brand.appendChild(document.createTextNode(parts.length > 1 ? parts.slice(0, -1).join(' ') + ' ' : ''));
+    var accent = document.createElement('span');
+    accent.className = 'orange';
+    accent.textContent = parts.length > 1 ? parts.slice(-1)[0] : parts[0];
+    brand.appendChild(accent);
+    document.getElementById('sTitle').value = s.title || 'APK ADMIN';
+    document.getElementById('sBanner').value = s.bannerLabel || 'ADMIN';
+    document.getElementById('sAccent').value = s.accent || '#ff2b2b';
+    document.getElementById('sBg').value = s.bg || '#0b0c10';
+    document.getElementById('sGlowBtn').classList.toggle('active', s.glow !== false);
+    document.getElementById('sGlowBtn').textContent = 'Glow: ' + (s.glow !== false ? 'ON' : 'OFF');
+    document.getElementById('sNotifBtn').classList.toggle('active', s.notifications !== false);
+    document.getElementById('sNotifBtn').textContent = 'Toasts: ' + (s.notifications !== false ? 'ON' : 'OFF');
+  }
+  function render() {
+    var onlinePaired = (state.paired || []).filter(function (p) { return p.status === 'online'; }).length;
+    var totalDevs = (state.paired || []).length + (state.devices || []).length;
+    document.getElementById('onlineCount').textContent = onlinePaired;
+    document.getElementById('clientCount').textContent = state.clients.length;
+    document.getElementById('deviceCount').textContent = totalDevs;
+    document.getElementById('clientSummary').textContent = state.clients.length + ' saved';
+    document.getElementById('slotInfo').textContent = (state.paired || []).length + ' / ' + (state.maxSlots || 3) + ' paired';
+
+    var cHtml = state.clients.length ? state.clients.map(function (c) {
+      return '<div class="devrow"><div><div class="dname">' + escapeHtml(c.name) + ' · ' + escapeHtml(c.role) + '</div><div class="dstat">+' + escapeHtml(c.phone) + '</div></div><button class="delbtn" data-del-client="' + escapeHtml(c.id) + '">Remove</button></div>';
+    }).join('') : '<div class="hint">No clients added yet.</div>';
+    document.getElementById('clientList').innerHTML = cHtml;
+
+    var pHtml = (state.paired || []).map(function (p) {
+      return '<div class="devrow"><div><div class="dname">WhatsApp · +' + escapeHtml(p.number) + '</div><div class="dstat">Paired · ' + escapeHtml(p.status) + '</div></div><span style="color:' + (p.status === 'online' ? '#2ecc71' : '#888') + '">●</span></div>';
+    }).join('');
+    var dHtml = (state.devices || []).map(function (d) {
+      return '<div class="devrow"><div><div class="dname">' + escapeHtml(d.name) + ' (' + escapeHtml(d.platform) + ')</div><div class="dstat">' + (d.number ? '+' + escapeHtml(d.number) + ' · ' : '') + escapeHtml(d.status) + '</div></div><button class="delbtn" data-del-device="' + escapeHtml(d.id) + '">Remove</button></div>';
+    }).join('');
+    document.getElementById('deviceList').innerHTML = (pHtml + dHtml) || '<div class="hint">No devices yet.</div>';
+    applySettings(state.settings);
+  }
+  function loadState(showMsg) {
+    api('state').then(function (j) {
+      state.clients = j.clients || []; state.devices = j.devices || []; state.paired = j.paired || [];
+      state.maxSlots = j.maxSlots || 3; state.settings = Object.assign({}, state.settings, j.settings || {});
+      render(); if (showMsg) toast('Refreshed');
+    }).catch(function () { toast('Could not reach server'); });
+  }
+  function addClient() {
+    var name = document.getElementById('cName').value.trim(), phone = document.getElementById('cPhone').value.trim(), role = document.getElementById('cRole').value;
+    api('clients', 'POST', { name: name, phone: phone, role: role }).then(function (j) {
+      if (j.error) return toast(j.error);
+      document.getElementById('cName').value = ''; document.getElementById('cPhone').value = '';
+      state.clients = j.clients; render(); toast('Client saved');
+    });
+  }
+  function delClient(id) { api('clients/delete', 'POST', { id: id }).then(function (j) { state.clients = j.clients || []; render(); toast('Client removed'); }); }
+  function addDevice() {
+    var name = document.getElementById('dName').value.trim(), number = document.getElementById('dNum').value.trim(), platform = document.getElementById('dPlat').value;
+    api('devices', 'POST', { name: name, number: number, platform: platform }).then(function (j) {
+      if (j.error) return toast(j.error);
+      document.getElementById('dName').value = ''; document.getElementById('dNum').value = '';
+      state.devices = j.devices; render(); toast('Device added');
+    });
+  }
+  function delDevice(id) { api('devices/delete', 'POST', { id: id }).then(function (j) { state.devices = j.devices || []; render(); toast('Device removed'); }); }
+  function saveSettings() {
+    var s = {
+      title: document.getElementById('sTitle').value.trim() || 'APK ADMIN',
+      bannerLabel: document.getElementById('sBanner').value.trim() || 'ADMIN',
+      accent: document.getElementById('sAccent').value,
+      bg: document.getElementById('sBg').value,
+      glow: document.getElementById('sGlowBtn').classList.contains('active'),
+      notifications: document.getElementById('sNotifBtn').classList.contains('active'),
+    };
+    api('settings', 'POST', s).then(function (j) { applySettings(j.settings || s); toast('Settings saved'); });
+  }
+  document.getElementById('sendBtn').onclick = function () {
+    document.getElementById('result').textContent = 'Action sent.';
+  };
+
+  // ═════════ OWNER DASHBOARD LOGIC ═════════
+  var O = { active: false, activity: [], tasks: [], meta: {}, range: 'today', day: null, view: 'dash', chartDays: 7, pickKey: null, maps: {}, grid: false, styleOsm: false };
+  var ICONS = {
+    grid: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>',
+    phone: '<rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>',
+    pin: '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>',
+    list: '<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>',
+    check: '<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>',
+    users: '<path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>',
+    help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+    info: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>',
+    bell: '<path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/>',
+    sun: '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>',
+    moon: '<path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>',
+    search: '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+    menu: '<line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/>',
+    home: '<path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+    wifi: '<path d="M5 12.55a11 11 0 0114.08 0"/><path d="M1.42 9a16 16 0 0121.16 0"/><path d="M8.53 16.11a6 6 0 016.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/>',
+    terminal: '<polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>',
+    shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+    lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/>',
+    unlock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 019.9-1"/>',
+    trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/>',
+    plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+    minus: '<line x1="5" y1="12" x2="19" y2="12"/>',
+    refresh: '<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/>',
+    file: '<path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/>',
+    layers: '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+    send: '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
+    radio: '<circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 010 8.49m-8.48-.01a6 6 0 010-8.49m11.31-2.82a10 10 0 010 14.14m-14.14 0a10 10 0 010-14.14"/>',
+    calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+    chevr: '<polyline points="9 18 15 12 9 6"/>', chevd: '<polyline points="6 9 12 15 18 9"/>',
+    arrow: '<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>',
+    exit: '<path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
+    x: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>'
+  };
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  function icons(root) {
+    (root || document).querySelectorAll('svg[data-ic]').forEach(function (s) {
+      var p = ICONS[s.getAttribute('data-ic')]; if (!p) return;
+      s.setAttribute('viewBox', '0 0 24 24'); s.innerHTML = p; s.removeAttribute('data-ic'); if (!s.getAttribute('class')) s.setAttribute('class', 'i');
+    });
+  }
+  function ic(n, cls) { return '<svg class="i' + (cls ? ' ' + cls : '') + '" data-ic="' + n + '"></svg>'; }
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  function clock(d) { var h = d.getHours(), m = d.getMinutes(); return (h % 12 || 12) + ':' + (m < 10 ? '0' : '') + m + ' ' + (h < 12 ? 'AM' : 'PM'); }
+  function stamp(t) {
+    var d = new Date(t), n = new Date(), sod = new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime();
+    if (t >= sod) return 'Today • ' + clock(d);
+    if (t >= sod - 864e5) return 'Yesterday • ' + clock(d);
+    return MON[d.getMonth()] + ' ' + d.getDate() + ' • ' + clock(d);
+  }
+
+  // ── data ──
+  function devices() {
+    var out = [];
+    (state.paired || []).forEach(function (p) { out.push({ key: 'wa:' + p.number, name: 'WhatsApp ' + p.number, id: p.number, kind: 'wa', platform: 'WhatsApp', online: p.status === 'online' }); });
+    (state.devices || []).forEach(function (d) { var m = O.meta['c:' + d.id] || {}; out.push({ key: 'c:' + d.id, rawId: d.id, name: d.name, id: d.number ? '+' + d.number : d.name, kind: 'custom', platform: d.platform, online: !!(m.lastPing && Date.now() - m.lastPing < 600000), added: d.addedAt }); });
+    out.forEach(function (d) { d.meta = O.meta[d.key] || {}; });
+    return out;
+  }
+  function lastSeen(d) { if (d.kind === 'wa' && d.online) return 'Now'; if (d.meta.lastPing) return stamp(d.meta.lastPing); if (d.added) return 'Added ' + stamp(d.added); return '—'; }
+  function sod(t) { var d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
+  function bounds() {
+    var s = sod(Date.now());
+    if (O.range === 'today') return [s, s + 864e5];
+    if (O.range === '7') return [s - 6 * 864e5, s + 864e5];
+    if (O.range === '30') return [s - 29 * 864e5, s + 864e5];
+    var d = new Date(O.day + 'T00:00:00').getTime(); return [d, d + 864e5];
+  }
+  function inB(a, b) { return a.t >= b[0] && a.t < b[1]; }
+  function prevB(b) { var len = b[1] - b[0]; return [b[0] - len, b[0]]; }
+  function actIn(b, kinds) { return O.activity.filter(function (a) { return inB(a, b) && (!kinds || kinds.indexOf(a.kind) >= 0); }); }
+  function pct(cur, prev) { return prev === 0 ? (cur > 0 ? 100 : 0) : Math.round((cur - prev) / prev * 100); }
+  function daily(n, kinds) {
+    var out = [], s = sod(Date.now());
+    for (var i = n - 1; i >= 0; i--) { var b0 = s - i * 864e5; out.push(O.activity.filter(function (a) { return a.t >= b0 && a.t < b0 + 864e5 && (!kinds || kinds.indexOf(a.kind) >= 0); }).length); }
+    return out;
+  }
+
+  // ── rendering ──
+  function spark(id, arr) {
+    var el = $(id); if (!el) return;
+    var max = Math.max.apply(null, arr.concat([1])), w = 200, h = 26, step = w / (arr.length - 1 || 1);
+    var pts = arr.map(function (v, i) { return (i * step).toFixed(1) + ',' + (h - 3 - (v / max) * (h - 8)).toFixed(1); });
+    el.innerHTML = '<polyline points="' + pts.join(' ') + '" fill="none" stroke="var(--accent)" stroke-width="1.6"/><polyline points="0,' + h + ' ' + pts.join(' ') + ' ' + w + ',' + h + '" fill="var(--accent)" opacity=".12"/>';
+  }
+  function delta(id, cur, prev) { var p = pct(cur, prev), el = $(id); el.textContent = (p >= 0 ? '▲ ' : '▼ ') + Math.abs(p) + '%'; el.className = p >= 0 ? 'up' : 'down'; }
+  function devCard(d) {
+    var locked = !!d.meta.locked, located = d.meta.lat !== undefined && d.meta.lng !== undefined;
+    var pill = locked ? '<span class="pill2 off">Locked</span>' : d.online ? '<span class="pill2 on">Online</span>' : '<span class="pill2 off">Offline</span>';
+    return '<div class="dev" data-k="' + esc(d.key) + '"><div class="drow"><div class="dimg">' + ic('phone') + '</div><div class="dinfo"><div class="did">Device ID: ' + esc(d.id) + '</div>' + pill + '<div class="dlast">Last seen: ' + esc(lastSeen(d)) + '</div></div><button class="btnr" data-act="details">Details</button></div>'
+      + '<div class="dacts"><button data-act="ping">' + ic('radio') + 'Ping</button><button data-act="lock">' + ic(locked ? 'unlock' : 'lock') + (locked ? 'Unlock' : 'Lock') + '</button><button data-act="wipe">' + ic('trash') + 'Wipe</button></div>'
+      + '<div class="dmore"><div class="kv"><span>Name</span><b>' + esc(d.name) + '</b></div><div class="kv"><span>Platform</span><b>' + esc(d.platform) + '</b></div><div class="kv"><span>Pings sent</span><b>' + (d.meta.pings || 0) + '</b></div><div class="kv"><span>Location</span><b>' + (located ? d.meta.lat.toFixed(3) + ', ' + d.meta.lng.toFixed(3) : 'not set') + '</b></div>'
+      + '<div class="two"><button data-act="setloc">' + ic('pin') + 'Set location</button><button data-act="myloc">' + ic('pin') + 'Use my location</button>' + (located ? '<button data-act="clearloc">' + ic('x') + 'Clear location</button>' : '') + (d.kind === 'custom' ? '<button data-act="remove">' + ic('trash') + 'Remove device</button>' : '') + '</div></div></div>';
+  }
+  function renderStats() {
+    var b = bounds(), pb = prevB(b), dv = devices(), online = dv.filter(function (d) { return d.online; }).length;
+    $('stTotal').textContent = dv.length; $('stOnline').textContent = online;
+    var cmd = actIn(b).length; $('stCmd').textContent = cmd;
+    delta('stTotalD', actIn(b, ['device']).length, actIn(pb, ['device']).length);
+    delta('stOnlineD', actIn(b, ['ping']).length, actIn(pb, ['ping']).length);
+    delta('stCmdD', cmd, actIn(pb).length);
+    spark('spA', daily(7, ['device'])); spark('spB', daily(7, ['ping'])); spark('spC', daily(7));
+    $('nbDev').textContent = dv.length;
+    var locked = dv.filter(function (d) { return d.meta.locked; }).length;
+    $('stSysD').textContent = locked ? locked + ' device' + (locked > 1 ? 's' : '') + ' locked' : 'No issues detected';
+  }
+  function actRows(list) {
+    var kindIc = { ping: 'radio', lock: 'lock', unlock: 'unlock', wipe: 'trash', device: 'phone', user: 'users', task: 'check', export: 'file', system: 'gear', info: 'info' };
+    return list.map(function (a) { return '<div class="arow"><span class="adot">' + ic(kindIc[a.kind] || 'info') + '</span><span class="atx">' + esc(a.text) + '</span><span class="atm">' + stamp(a.t) + '</span></div>'; }).join('');
+  }
+  function renderDash() {
+    var dv = devices();
+    $('dashDev').innerHTML = dv.length ? devCard(dv[0]) : '<div class="emptyline">No devices yet — add one in the Devices tab.</div>';
+    $('dashDevNote').textContent = dv.length ? (dv[0].online ? 'This device is active and connected.' : 'This device is not online right now.') : 'Add a device in the Devices tab.';
+    var list = actIn(bounds()).slice(0, 5);
+    $('dashAct').innerHTML = list.length ? actRows(list) : '<div class="emptyline">No activity in this period.</div>';
+    icons($('dashDev')); icons($('dashAct'));
+    chart();
+  }
+  function chart() {
+    var n = O.chartDays, vals = daily(n), s = sod(Date.now()), max = Math.max.apply(null, vals.concat([4])), top = Math.ceil(max / 4) * 4;
+    var W = 560, H = 210, L0 = 34, R0 = 10, T0 = 12, B0 = 28, pw = W - L0 - R0, ph = H - T0 - B0, g = '';
+    for (var k = 0; k <= 4; k++) { var yy = T0 + ph - (k / 4) * ph; g += '<line x1="' + L0 + '" x2="' + (W - R0) + '" y1="' + yy + '" y2="' + yy + '" stroke="var(--line)" stroke-width="1"/><text x="' + (L0 - 6) + '" y="' + (yy + 4) + '" fill="var(--muted)" font-size="11" text-anchor="end">' + Math.round(top * k / 4) + '</text>'; }
+    var pts = vals.map(function (v, i) { return [L0 + (n === 1 ? pw / 2 : i * pw / (n - 1)), T0 + ph - (v / top) * ph]; });
+    var line = pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ');
+    var labels = '', every = n > 14 ? 5 : n > 7 ? 2 : 1;
+    vals.forEach(function (v, i) { if ((n - 1 - i) % every) return; var d = new Date(s - (n - 1 - i) * 864e5); labels += '<text x="' + pts[i][0] + '" y="' + (H - 8) + '" fill="var(--muted)" font-size="11" text-anchor="middle">' + (n <= 7 ? DAYS[d.getDay()] : (d.getMonth() + 1) + '/' + d.getDate()) + '</text>'; });
+    $('chartBox').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' + g + '<polygon points="' + L0 + ',' + (T0 + ph) + ' ' + line + ' ' + (W - R0) + ',' + (T0 + ph) + '" fill="var(--accent)" opacity=".18"/><polyline points="' + line + '" fill="none" stroke="var(--accent)" stroke-width="2.4"/>' + pts.map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3.4" fill="var(--accent)"/>'; }).join('') + labels + '</svg>';
+  }
+  function renderDevices() { var dv = devices(); $('devAll').innerHTML = dv.length ? dv.map(devCard).join('') : '<div class="pn"><div class="emptyline">No devices yet.</div></div>'; icons($('devAll')); }
+  function renderActivity() { var l = actIn(bounds()); $('actAll').innerHTML = l.length ? actRows(l) : '<div class="emptyline">No activity in this period.</div>'; $('actSub').textContent = l.length + ' event' + (l.length === 1 ? '' : 's') + ' in the selected period.'; icons($('actAll')); }
+  function renderTasks() {
+    $('taskList').innerHTML = O.tasks.length ? O.tasks.map(function (t) { return '<div class="trow' + (t.done ? ' done' : '') + '" data-id="' + t.id + '"><input type="checkbox" ' + (t.done ? 'checked' : '') + ' data-t="toggle"><span class="tx">' + esc(t.text) + '</span><button class="del" data-t="del">' + ic('trash') + '</button></div>'; }).join('') : '<div class="emptyline">No tasks yet.</div>';
+    icons($('taskList'));
+  }
+  function renderUsers() {
+    $('userList').innerHTML = (state.clients || []).length ? state.clients.map(function (c) { return '<div class="trow" data-id="' + c.id + '"><span class="avatar" style="width:34px;height:34px;font-size:13px">' + esc((c.name || '?').slice(0, 2).toUpperCase()) + '</span><span class="tx">' + esc(c.name) + ' · ' + esc(c.role) + '<br><small style="color:var(--muted)">+' + esc(c.phone) + '</small></span><button class="del" data-u="del">' + ic('trash') + '</button></div>'; }).join('') : '<div class="emptyline">No users saved yet.</div>';
+    icons($('userList'));
+  }
+  function renderBell() {
+    var seen = Number(localStorage.getItem('apk_seen') || 0), un = O.activity.filter(function (a) { return a.t > seen; }).length;
+    var c = $('bellCnt'); c.textContent = un > 9 ? '9+' : un; c.classList.toggle('show', un > 0);
+    var l = O.activity.slice(0, 8);
+    $('bellDrop').innerHTML = l.length ? '<div class="grp">Notifications</div>' + l.map(function (a) { return '<div class="hit" data-go="activity"><span style="flex:1">' + esc(a.text) + '</span><small style="color:var(--muted)">' + stamp(a.t) + '</small></div>'; }).join('') : '<div class="none">Nothing yet.</div>';
+  }
+  function renderSettings() {
+    var s = state.settings || {};
+    $('oTitle').value = s.title || 'APK ADMIN'; $('oBanner').value = s.bannerLabel || 'ADMIN';
+    $('oAccent').value = /^#[0-9a-f]{6}$/i.test(s.accent || '') ? s.accent : '#ff2b2b'; $('oBg').value = /^#[0-9a-f]{6}$/i.test(s.bg || '') ? s.bg : '#0b0c10';
+    $('oGlow').value = s.glow === false ? '0' : '1'; $('oToast').value = s.notifications === false ? '0' : '1';
+    $('vTitle').textContent = (s.title && s.title !== 'APK ADMIN') ? s.title : 'ADMIN-MD';
+  }
+  function oRender() { renderStats(); renderDash(); renderDevices(); renderActivity(); renderTasks(); renderUsers(); renderBell(); renderSettings(); drawPins(); }
+
+  // ── server calls ──
+  function oLoad() {
+    return api('state').then(function (j) {
+      if (!j.owner) { localStorage.removeItem('apk_owner'); toast('Owner session ended — send "apk admin" in WhatsApp for a new link'); setTimeout(function () { location.reload(); }, 1500); return; }
+      state.clients = j.clients || []; state.devices = j.devices || []; state.paired = j.paired || []; state.maxSlots = j.maxSlots || 3;
+      state.settings = Object.assign({}, state.settings, j.settings || {});
+      O.activity = j.activity || []; O.tasks = j.tasks || []; O.meta = j.meta || {};
+      applySettings(state.settings); oRender();
+    }).catch(function () { toast('Could not reach server'); });
+  }
+  function logAct(kind, text) { return api('activity', 'POST', { kind: kind, text: text }).then(function (j) { if (j && j.activity) { O.activity = j.activity; oRender(); } }); }
+  function setMeta(key, patch) { return api('meta', 'POST', { key: key, patch: patch }).then(function (j) { if (j && j.meta) { O.meta = j.meta; } }); }
+
+  // ── modal ──
+  function modal(title, html, buttons) {
+    return new Promise(function (res) {
+      $('mTitle').textContent = title; $('mBody').innerHTML = html;
+      var row = $('mRow'); row.innerHTML = '';
+      buttons.forEach(function (b) { var el = document.createElement('button'); el.className = 'btnr' + (b.solid ? ' solid' : ''); el.textContent = b.label; el.onclick = function () { $('modalBg').classList.remove('show'); res(b.value); }; row.appendChild(el); });
+      $('modalBg').classList.add('show');
+    });
+  }
+  function ask(title, msg, ok) { return modal(title, '<p>' + esc(msg) + '</p>', [{ label: 'Cancel', value: false }, { label: ok || 'Confirm', value: true, solid: true }]); }
+
+  // ── views ──
+  var NAMES = { dash: 'Dashboard', devices: 'Devices', map: 'Map View', activity: 'Activity Log', tasks: 'Tasks', users: 'Users', settings: 'Settings' };
+  function showView(v) {
+    var prev = O.view; O.view = v;
+    document.querySelectorAll('#onav a').forEach(function (a) { a.classList.toggle('active', a.getAttribute('data-v') === v); });
+    $('crumbName').textContent = NAMES[v] || 'Dashboard';
+    document.querySelectorAll('.view').forEach(function (el) {
+      if (el.id === 'v-' + v) return;
+      if (el.classList.contains('show')) { el.classList.remove('in'); setTimeout(function () { if (O.view !== el.id.slice(2)) el.classList.remove('show'); }, 240); }
+    });
+    var t = $('v-' + v); t.classList.add('show');
+    requestAnimationFrame(function () { requestAnimationFrame(function () { t.classList.add('in'); }); });
+    document.body.classList.remove('menuopen');
+    if (v === 'map') { ensureMaps(); setTimeout(function () { if (O.maps.big) { O.maps.big.invalidateSize(); drawPins(true); } }, 120); setTimeout(function () { if (O.maps.big) O.maps.big.invalidateSize(); }, 700); }
+    if (v === 'dash') { ensureMaps(); setTimeout(function () { if (O.maps.small) O.maps.small.invalidateSize(); }, 400); }
+    $('pickBar').classList.toggle('show', !!O.pickKey);
+    window.scrollTo(0, 0);
+  }
+
+  // ── maps ──
+  var CITIES = [[40.7, -74], [34, -118.2], [41.9, -87.6], [29.8, -95.4], [19.4, -99.1], [45.5, -73.6], [43.7, -79.4], [25.8, -80.2], [47.6, -122.3], [-23.5, -46.6], [-34.6, -58.4], [-12, -77], [4.7, -74.1], [-22.9, -43.2], [10.5, -66.9], [51.5, -0.1], [48.9, 2.35], [52.5, 13.4], [40.4, -3.7], [41.9, 12.5], [55.8, 37.6], [59.3, 18.1], [50.1, 14.4], [47.5, 19], [38, 23.7], [41, 29], [30, 31.2], [6.5, 3.4], [9, 7.5], [5.6, -0.2], [-1.3, 36.8], [9, 38.7], [-26.2, 28], [-33.9, 18.4], [33.6, -7.6], [36.8, 10.2], [14.7, -17.4], [-4.3, 15.3], [24.7, 46.7], [25.2, 55.3], [35.7, 51.4], [33.3, 44.4], [28.6, 77.2], [19, 72.8], [13, 80.3], [23.8, 90.4], [24.9, 67], [31.5, 74.3], [39.9, 116.4], [31.2, 121.5], [22.3, 114.2], [37.6, 127], [35.7, 139.7], [13.7, 100.5], [1.35, 103.8], [-6.2, 106.8], [14.6, 121], [3.1, 101.7], [10.8, 106.7], [-33.9, 151.2], [-37.8, 145], [-36.8, 174.8], [64.1, -21.9], [61.2, -149.9], [21.3, -157.9], [49.3, -123.1], [53.5, -113.5], [-15.4, 28.3], [-18.9, 47.5], [15.5, 32.5]];
+  var DARK = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', DARK_NL = 'https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png', OSM = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+  var pinIcon = function () { return L.divIcon({ className: '', html: '<svg class="pin" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 00-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 00-7-7zm0 9.5A2.5 2.5 0 1114.5 9 2.5 2.5 0 0112 11.5z"/></svg>', iconSize: [34, 34], iconAnchor: [17, 32], popupAnchor: [0, -30] }); };
+  function mapClick(e) {
+    if (!O.pickKey) return;
+    var key = O.pickKey, d = devices().filter(function (x) { return x.key === key; })[0];
+    O.pickKey = null; $('pickBar').classList.remove('show');
+    setMeta(key, { lat: e.latlng.lat, lng: e.latlng.lng }).then(function () { return logAct('device', 'Location set for ' + (d ? d.id : 'a device')); }).then(function () { toast('Location saved'); showView('dash'); });
+  }
+  function ensureMaps() {
+    if (typeof L === 'undefined') return;
+    if (!O.maps.small && $('smallMap')) {
+      var m = L.map('smallMap', { zoomControl: false, worldCopyJump: true, minZoom: 1, maxZoom: 18, attributionControl: false }).setView([20, 10], 2);
+      O.maps.smallTiles = L.tileLayer(DARK, { maxZoom: 18, subdomains: 'abcd' }).addTo(m); O.maps.smallPins = L.layerGroup().addTo(m); O.maps.gridLayer = L.layerGroup();
+      m.on('click', mapClick); m.on('zoomend', footUpdate); O.maps.small = m; footUpdate();
+    }
+    if (!O.maps.big && $('bigMap')) {
+      var b = L.map('bigMap', { zoomControl: false, worldCopyJump: true, minZoom: 2, maxZoom: 18, attributionControl: false }).setView([22, 10], 2);
+      L.tileLayer(DARK_NL, { maxZoom: 18, subdomains: 'abcd' }).addTo(b);
+      CITIES.forEach(function (c, i) { L.circleMarker(c, { radius: 2 + (i % 3), color: '#ff5a5a', weight: 1, fillColor: '#ff2b2b', fillOpacity: .95, className: 'cdot d' + (1 + i % 3), interactive: false }).addTo(b); });
+      O.maps.bigPins = L.layerGroup().addTo(b); b.on('click', mapClick); O.maps.big = b;
+    }
+    drawPins();
+  }
+  function footUpdate() { var m = O.maps.small; if (m) $('mFoot').textContent = 'Zoom: ' + m.getZoom() + 'x • Grid: ' + (O.grid ? 'ON' : 'OFF'); }
+  function drawPins(fit) {
+    if (typeof L === 'undefined' || !O.maps.small) return;
+    var dv = devices().filter(function (d) { return d.meta.lat !== undefined && d.meta.lng !== undefined; }), bounds = [];
+    ['smallPins', 'bigPins'].forEach(function (k) {
+      var layer = O.maps[k]; if (!layer) return; layer.clearLayers();
+      dv.forEach(function (d) { var ll = [d.meta.lat, d.meta.lng]; L.marker(ll, { icon: pinIcon() }).bindPopup('<b>Device: ' + esc(d.id) + '</b><br>Grid: ' + d.meta.lat.toFixed(3) + ' / ' + d.meta.lng.toFixed(3)).addTo(layer); if (k === 'smallPins') bounds.push(ll); });
+    });
+    $('smallNote').style.display = dv.length ? 'none' : 'block';
+    $('bigNote').style.display = dv.length ? 'none' : 'block';
+    var sig = dv.map(function (d) { return d.key + d.meta.lat + d.meta.lng; }).join('|'), changed = sig !== O.pinSig; O.pinSig = sig;      // only re-centre when a pin was added / moved
+    if (bounds.length && (changed || fit)) { O.maps.small.fitBounds(bounds, { maxZoom: 6, padding: [40, 40] }); if (O.maps.big) O.maps.big.fitBounds(bounds, { maxZoom: 6, padding: [60, 60] }); }
+  }
+  function toggleGrid() {
+    var m = O.maps.small; if (!m) return; O.grid = !O.grid;
+    var g = O.maps.gridLayer; g.clearLayers();
+    if (O.grid) { for (var la = -60; la <= 60; la += 30) g.addLayer(L.polyline([[la, -180], [la, 180]], { color: '#ff2b2b', weight: 1, opacity: .45, interactive: false })); for (var lo = -180; lo <= 180; lo += 30) g.addLayer(L.polyline([[-85, lo], [85, lo]], { color: '#ff2b2b', weight: 1, opacity: .45, interactive: false })); g.addTo(m); } else { m.removeLayer(g); }
+    footUpdate();
+  }
+
+  // ── search ──
+  function doSearch(q) {
+    q = q.trim().toLowerCase(); var drop = $('searchDrop');
+    if (!q) { drop.classList.remove('show'); return; }
+    var groups = [
+      ['Devices', 'devices', devices().filter(function (d) { return (d.name + ' ' + d.id + ' ' + d.platform).toLowerCase().indexOf(q) >= 0; }).map(function (d) { return d.name + ' · ' + d.id; })],
+      ['Users', 'users', (state.clients || []).filter(function (c) { return (c.name + ' ' + c.phone + ' ' + c.role).toLowerCase().indexOf(q) >= 0; }).map(function (c) { return c.name + ' · ' + c.role; })],
+      ['Tasks', 'tasks', O.tasks.filter(function (t) { return t.text.toLowerCase().indexOf(q) >= 0; }).map(function (t) { return t.text; })],
+      ['Activity', 'activity', O.activity.filter(function (a) { return a.text.toLowerCase().indexOf(q) >= 0; }).slice(0, 8).map(function (a) { return a.text; })]
+    ];
+    var html = '';
+    groups.forEach(function (g) { if (g[2].length) { html += '<div class="grp">' + g[0] + '</div>' + g[2].slice(0, 4).map(function (t) { return '<div class="hit" data-go="' + g[1] + '">' + esc(t) + '</div>'; }).join(''); } });
+    drop.innerHTML = html || '<div class="none">No results for “' + esc(q) + '”.</div>'; drop.classList.add('show');
+  }
+
+  // ── actions ──
+  async function devAction(act, key) {
+    var d = devices().filter(function (x) { return x.key === key; })[0]; if (!d) return;
+    if (act === 'details') { var card = document.querySelector('.dev[data-k="' + key.replace(/"/g, '') + '"] .dmore'); document.querySelectorAll('.dev[data-k="' + key.replace(/"/g, '') + '"] .dmore').forEach(function (m) { m.classList.toggle('show'); }); return; }
+    if (act === 'ping') {
+      await setMeta(key, { pings: (d.meta.pings || 0) + 1, lastPing: Date.now() });
+      await logAct('ping', d.kind === 'wa' ? 'Ping to ' + d.id + ' — ' + (d.online ? 'online' : 'offline') : 'Ping recorded for ' + d.id);
+      toast(d.kind === 'wa' ? (d.online ? d.id + ' is online' : d.id + ' is offline') : 'Ping recorded for ' + d.id); return;
+    }
+    if (act === 'lock') { var now = !d.meta.locked; await setMeta(key, { locked: now }); await logAct(now ? 'lock' : 'unlock', (now ? 'Locked ' : 'Unlocked ') + d.id); toast(now ? 'Device locked' : 'Device unlocked'); return; }
+    if (act === 'wipe') {
+      if (d.kind !== 'custom') { toast('Paired WhatsApp accounts are removed with .unpair in WhatsApp'); return; }
+      if (!(await ask('Wipe device?', 'This removes ' + d.id + ' and its saved data from the panel.', 'Wipe'))) return;
+      await api('devices/delete', 'POST', { id: d.rawId }); await logAct('wipe', 'Wiped ' + d.id); await oLoad(); toast('Device wiped'); return;
+    }
+    if (act === 'remove') { await api('devices/delete', 'POST', { id: d.rawId }); await logAct('device', 'Removed ' + d.id); await oLoad(); toast('Device removed'); return; }
+    if (act === 'setloc') { O.pickKey = key; $('pickTxt').textContent = 'Tap the map to place ' + d.id + '.'; showView('map'); return; }
+    if (act === 'clearloc') { await setMeta(key, { clearLocation: true }); await logAct('device', 'Location cleared for ' + d.id); await oLoad(); return; }
+    if (act === 'myloc') {
+      if (!navigator.geolocation) { toast('Location is not available on this device'); return; }
+      navigator.geolocation.getCurrentPosition(async function (p) { await setMeta(key, { lat: p.coords.latitude, lng: p.coords.longitude }); await logAct('device', 'Location set for ' + d.id); await oLoad(); toast('Location saved'); }, function () { toast('Location permission was not given'); }, { timeout: 9000 });
+    }
+  }
+  function exportReport() {
+    var rep = { generated: new Date().toISOString(), devices: devices().map(function (d) { return { id: d.id, name: d.name, platform: d.platform, online: d.online, locked: !!d.meta.locked, pings: d.meta.pings || 0, lat: d.meta.lat, lng: d.meta.lng }; }), users: state.clients || [], tasks: O.tasks, activity: O.activity };
+    var url = URL.createObjectURL(new Blob([JSON.stringify(rep, null, 2)], { type: 'application/json' })), a = document.createElement('a');
+    a.href = url; a.download = 'admin-md-report-' + new Date().toISOString().slice(0, 10) + '.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    logAct('export', 'Report exported'); toast('Report downloaded');
+  }
+
+  // ── wiring ──
+  function ownerInit() {
+    O.active = true; document.body.classList.add('owner');
+    if (localStorage.getItem('apk_theme') === 'light') { document.body.classList.add('olight'); }
+    icons(); themeIcon();
+    $('dateLabel').textContent = MON[new Date().getMonth()] + ' ' + new Date().getDate() + ', ' + new Date().getFullYear();
+    document.querySelectorAll('#onav a').forEach(function (a) { a.onclick = function () { showView(a.getAttribute('data-v')); }; });
+    document.addEventListener('click', function (e) {
+      var delClientButton = e.target.closest && e.target.closest('[data-del-client]');
+      if (delClientButton) { delClient(delClientButton.getAttribute('data-del-client')); return; }
+      var delDeviceButton = e.target.closest && e.target.closest('[data-del-device]');
+      if (delDeviceButton) { delDevice(delDeviceButton.getAttribute('data-del-device')); return; }
+      var go = e.target.closest && e.target.closest('[data-go]'); if (go && $('ownerView').contains(go)) { showView(go.getAttribute('data-go')); $('searchDrop').classList.remove('show'); $('bellDrop').classList.remove('show'); }
+      if (!e.target.closest('.osearch')) $('searchDrop').classList.remove('show');
+      if (!e.target.closest('.bellwrap')) $('bellDrop').classList.remove('show');
+    });
+    $('bMenu').onclick = function () { document.body.classList.toggle('menuopen'); }; $('oscrim').onclick = function () { document.body.classList.remove('menuopen'); };
+    $('oSearch').oninput = function () { doSearch(this.value); };
+    document.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && O.active) { e.preventDefault(); $('oSearch').focus(); } });
+    $('bBell').onclick = function () { var d = $('bellDrop'); d.classList.toggle('show'); if (d.classList.contains('show')) { localStorage.setItem('apk_seen', String(Date.now())); renderBell(); d.classList.add('show'); } };
+    $('bTheme').onclick = function () { document.body.classList.toggle('olight'); localStorage.setItem('apk_theme', document.body.classList.contains('olight') ? 'light' : 'dark'); themeIcon(); };
+    function themeIcon() { var s = $('bTheme').querySelector('svg'); s.innerHTML = ICONS[document.body.classList.contains('olight') ? 'moon' : 'sun']; }
+    window.themeIcon = themeIcon;
+    document.querySelectorAll('.ranges .rb[data-r]').forEach(function (b) { b.onclick = function () { O.range = b.getAttribute('data-r'); O.day = null; document.querySelectorAll('.ranges .rb[data-r]').forEach(function (x) { x.classList.toggle('active', x === b); }); $('dateLabel').textContent = MON[new Date().getMonth()] + ' ' + new Date().getDate() + ', ' + new Date().getFullYear(); renderStats(); renderDash(); renderActivity(); }; });
+    $('rbDate').onclick = function () { var p = $('datePick'); if (p.showPicker) { try { p.showPicker(); return; } catch (e) { /* fall through */ } } p.click(); };
+    $('datePick').onchange = function () { if (!this.value) return; O.range = 'day'; O.day = this.value; var d = new Date(this.value + 'T00:00:00'); $('dateLabel').textContent = MON[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear(); document.querySelectorAll('.ranges .rb[data-r]').forEach(function (x) { x.classList.remove('active'); }); renderStats(); renderDash(); renderActivity(); };
+    document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('#ownerView .dev [data-act]'); if (b) devAction(b.getAttribute('data-act'), b.closest('.dev').getAttribute('data-k')); });
+    $('chartRange').onchange = function () { O.chartDays = Number(this.value); chart(); };
+    var clear = function () { ask('Clear activity?', 'This deletes the whole activity log.', 'Clear').then(function (ok) { if (ok) api('activity/clear', 'POST', {}).then(function () { O.activity = []; oRender(); toast('Activity cleared'); }); }); };
+    $('actClear').onclick = clear; $('actClear2').onclick = clear;
+    $('qPing').onclick = function () { var dv = devices(); if (!dv.length) { toast('Add a device first'); return; } devAction('ping', dv[0].key); };
+    $('qRefresh').onclick = function () { oLoad().then(function () { toast('List refreshed'); }); };
+    $('qExport').onclick = exportReport;
+    $('qReset').onclick = function () { ask('Reset panel?', 'Clears the activity log, tasks and saved device notes. Devices and users stay.', 'Reset').then(function (ok) { if (ok) api('reset', 'POST', {}).then(function () { return oLoad(); }).then(function () { toast('Panel reset'); }); }); };
+    $('odAdd').onclick = function () { var n = $('odName').value.trim(); if (!n) { toast('Give the device a label'); return; } api('devices', 'POST', { name: n, number: $('odNum').value.trim(), platform: $('odPlat').value }).then(function (j) { if (j.error) return toast(j.error); $('odName').value = ''; $('odNum').value = ''; return logAct('device', 'Device added: ' + n).then(oLoad).then(function () { toast('Device added'); }); }); };
+    $('tAdd').onclick = function () { var t = $('tText').value.trim(); if (!t) return; api('tasks', 'POST', { text: t }).then(function (j) { if (j.tasks) { O.tasks = j.tasks; $('tText').value = ''; logAct('task', 'Task added: ' + t); renderTasks(); } }); };
+    $('tText').onkeydown = function (e) { if (e.key === 'Enter') $('tAdd').click(); };
+    $('taskList').onclick = function (e) { var row = e.target.closest('.trow'); if (!row) return; var id = row.getAttribute('data-id'), t = e.target.closest('[data-t]'); if (!t) return; var a = t.getAttribute('data-t'); api(a === 'del' ? 'tasks/delete' : 'tasks/toggle', 'POST', { id: id }).then(function (j) { if (j.tasks) { O.tasks = j.tasks; renderTasks(); } }); };
+    $('uAdd').onclick = function () { var n = $('uName').value.trim(), p = $('uPhone').value.trim(); if (!n || !p) { toast('Name and phone are needed'); return; } api('clients', 'POST', { name: n, phone: p, role: $('uRole').value }).then(function (j) { if (j.error) return toast(j.error); $('uName').value = ''; $('uPhone').value = ''; state.clients = j.clients; logAct('user', 'User saved: ' + n); renderUsers(); toast('User saved'); }); };
+    $('userList').onclick = function (e) { var b = e.target.closest('[data-u]'), row = e.target.closest('.trow'); if (!b || !row) return; api('clients/delete', 'POST', { id: row.getAttribute('data-id') }).then(function (j) { state.clients = j.clients || []; logAct('user', 'User removed'); renderUsers(); toast('User removed'); }); };
+    $('oSave').onclick = function () { var s = { title: $('oTitle').value.trim() || 'APK ADMIN', bannerLabel: $('oBanner').value.trim() || 'ADMIN', accent: $('oAccent').value, bg: $('oBg').value, glow: $('oGlow').value === '1', notifications: $('oToast').value === '1' }; api('settings', 'POST', s).then(function (j) { applySettings(j.settings || s); renderSettings(); logAct('system', 'Settings saved'); toast('Settings saved'); }); };
+    $('oExit').onclick = $('nExit').onclick = function () { localStorage.removeItem('apk_owner'); location.reload(); };
+    $('nHelp').onclick = function () { modal('Help', '<p><b>Dashboard</b> shows your devices, a live map, recent activity and usage.</p><p><b>Ping / Lock / Wipe</b> act on the device card. <b>Details</b> lets you place a device on the map.</p><p><b>Search</b> (Ctrl K) looks through devices, users, tasks and activity. The bell shows recent events.</p>', [{ label: 'Close', value: true, solid: true }]); };
+    $('nAbout').onclick = function () { modal('About', '<p><b>ADMIN-MD</b> control panel v2.4.1.</p><p>Everything here is saved on your own server. Only your private owner link opens this view.</p>', [{ label: 'Close', value: true, solid: true }]); };
+    $('modalBg').onclick = function (e) { if (e.target === this) this.classList.remove('show'); };
+    $('pickCancel').onclick = function () { O.pickKey = null; $('pickBar').classList.remove('show'); };
+    // maps
+    $('zIn').onclick = function () { if (O.maps.small) O.maps.small.zoomIn(); }; $('zOut').onclick = function () { if (O.maps.small) O.maps.small.zoomOut(); };
+    $('bIn').onclick = function () { if (O.maps.big) O.maps.big.zoomIn(); }; $('bOut').onclick = function () { if (O.maps.big) O.maps.big.zoomOut(); };
+    $('compass').onclick = function () { if (O.maps.small) O.maps.small.setView([20, 10], 2); };
+    $('gridTgl').onclick = toggleGrid;
+    $('zLay').onclick = function () { var m = O.maps.small; if (!m) return; O.styleOsm = !O.styleOsm; m.removeLayer(O.maps.smallTiles); O.maps.smallTiles = L.tileLayer(O.styleOsm ? OSM : DARK, { maxZoom: 18, subdomains: 'abcd' }).addTo(m); O.maps.smallTiles.bringToBack(); toast(O.styleOsm ? 'Street map' : 'Dark map'); };
+    oLoad().then(function () { if (document.readyState === 'complete') ensureMaps(); });
+    setInterval(function () { if (O.active && !$('modalBg').classList.contains('show') && !document.hidden) oLoad(); }, 20000);
+    window.addEventListener('load', function () { ensureMaps(); });
+  }
+  function themeIcon() { if (window.themeIcon) window.themeIcon(); }
+
+  loadState(false);
+
+  // ── owner unlock: press and hold the logo for a code. Correct code → the full dashboard, remembered on this device/browser. ──
+  (function () {
+    var el = document.getElementById('brandMark'), t = null;
+    var start = function () { t = setTimeout(function () {
+      var code = window.prompt('Code:');
+      if (code == null) return;
+      api('unlock', 'POST', { code: code }).then(function (j) {
+        if (j && j.ok) { localStorage.setItem('apk_owner', '1'); location.reload(); } else toast('Incorrect code');
+      });
+    }, 800); };
+    var cancel = function () { clearTimeout(t); };
+    el.addEventListener('mousedown', start); el.addEventListener('touchstart', start, { passive: true });
+    ['mouseup', 'mouseleave', 'touchend', 'touchcancel'].forEach(function (ev) { el.addEventListener(ev, cancel); });
+  })();
+  // the owner's link from WhatsApp carries ?o=<one-time key>: claiming it switches the owner dashboard on, no code to type
+  (function () {
+    var m = /[?&]o=([0-9a-f]+)/.exec(location.search);
+    if (!m) return;
+    api('owner-claim', 'POST', { key: m[1] }).then(function (j) {
+      if (j && j.ok) localStorage.setItem('apk_owner', '1');
+      history.replaceState(null, '', location.pathname);
+      location.reload();
+    });
+  })();
+  if (localStorage.getItem('apk_owner') === '1') ownerInit();
+
+  // ── World map: a real, zoomable map of the world (pinch / scroll / + − buttons), OpenStreetMap tiles ──
+  var worldMap = null;
+  function initMap() {
+    var box = document.getElementById('worldmap');
+    if (!box) return;
+    if (worldMap) { worldMap.invalidateSize(); return; }
+    if (typeof L === 'undefined') {
+      var n = document.getElementById('mapnote');
+      if (n) n.textContent = 'The map could not load. Check your internet connection and open this page again.';
+      return;
+    }
+    box.innerHTML = '';
+    worldMap = L.map(box, { worldCopyJump: true, minZoom: 1, maxZoom: 19, zoomControl: true }).setView([20, 10], 2);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(worldMap);
+    setTimeout(function () { worldMap.invalidateSize(); }, 120);
+  }
+  document.getElementById('mapLocate').onclick = function () {
+    initMap();
+    if (!worldMap || !navigator.geolocation) { toast('Location is not available on this device'); return; }
+    navigator.geolocation.getCurrentPosition(function (p) {
+      worldMap.setView([p.coords.latitude, p.coords.longitude], 13);
+      L.marker([p.coords.latitude, p.coords.longitude]).addTo(worldMap);
+    }, function () { toast('Location permission was not given'); }, { timeout: 8000 });
+  };
+  document.getElementById('shareLocation').onclick = function () {
+    if (!navigator.geolocation) { toast('Location is not available on this device'); return; }
+    navigator.geolocation.getCurrentPosition(function (p) {
+      var ua = navigator.userAgentData || {};
+      api('location-token', 'POST', {}).then(function (t) {
+        if (!t.ok) return toast('Could not start consent-based location sharing');
+        api('location', 'POST', {
+          token: t.token,
+          key: t.key,
+          lat: p.coords.latitude,
+          lng: p.coords.longitude,
+          model: (ua.platform || navigator.platform || 'Browser device') + ' / ' + navigator.userAgent.split(') ').pop().slice(0, 50),
+          platform: ua.platform || navigator.platform || 'Browser',
+          consent: true
+        }).then(function (j) { toast(j.ok ? 'Location and browser model shared with consent' : (j.error || 'Could not share')); });
+      });
+    }, function () { toast('Location permission was not given'); }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
+  };
+</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</body>
+</html>

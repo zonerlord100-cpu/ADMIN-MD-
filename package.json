@@ -5,6 +5,9 @@
   "main": "admin.js",
   "scripts": {
     "start": "pm2 start admin.js --deep-monitoring --attach --name ADMIN-MD",
+    "postinstall": "npm --prefix bot install --no-audit --no-fund",
+    "bot": "node bot/ADMIN.js",
+    "bot:test": "node bot/test/run.js",
     "stop": "pm2 stop ADMIN-MD",
     "restart": "pm2 restart ADMIN-MD"
   },
@@ -22,6 +25,12 @@
     "megajs": "1.1.7",
     "pm2": "^6.0.6",
     "jimp": "^0.16.1",
-    "async-mutex": "0.4.1"
+    "async-mutex": "0.4.1",
+    "axios": "^1.6.0",
+    "dotenv": "^16.3.1",
+    "ws": "^8.16.0",
+    "sharp": "^0.34.5",
+    "jsqr": "^1.4.0",
+    "adm-zip": "^0.5.10"
   }
 }

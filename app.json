@@ -15,5 +15,13 @@
     {
       "url": "https://github.com/clhuang/heroku-buildpack-webp-binaries.git"
           }
-     ]
+     ],
+    "env": {
+      "START_BOT": {"description":"Start the WhatsApp bot in the same dyno","value":"true"},
+      "TELEGRAM_BOT_TOKEN": {"description":"Telegram command and notification bot token","required":false},
+      "TELEGRAM_MEMORY_TOKEN": {"description":"Second Telegram bot token for permanent memory","required":false},
+      "TGMEMORY_HMAC_KEY": {"description":"High-entropy key used to authenticate permanent-memory backups","generator":"secret"},
+      "PUBLIC_URL": {"description":"Fixed HTTPS public domain for pairing and APK ADMIN","required":false},
+      "APK_ADMIN_PIN": {"description":"Owner PIN for APK ADMIN","generator":"secret","required":false}
+    }
 } 

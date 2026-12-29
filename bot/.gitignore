@@ -1,0 +1,11 @@
+node_modules/
+.env
+session/
+session_backup/
+session_backup.*/
+session_loggedout_*/
+session_backup_loggedout_*/
+paired_sessions/
+.admin.lock
+data/*.json
+data/*.tmp

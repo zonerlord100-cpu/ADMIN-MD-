@@ -1,5 +1,7 @@
 const express = require('express');
 const app = express();
+const { spawn } = require('child_process');
+const path = require('path');
 __path = process.cwd()
 const bodyParser = require("body-parser");
 const PORT = process.env.PORT || 8000;
@@ -22,5 +24,22 @@ Don't Forget To Give Star ADMIN-MD ⭐
 
  Server running on http://localhost:` + PORT)
 })
+
+// Optional single-dyno launch: set START_BOT=false to run only the pairing site.
+const shouldStartBot = String(process.env.START_BOT || 'true').toLowerCase() !== 'false';
+let botProcess = null;
+function startBot() {
+    if (process.env.ADMIN_CHILD === '1' || botProcess) return;
+    botProcess = spawn(process.execPath, [path.join(__dirname, 'bot', 'ADMIN.js')], {
+        cwd: path.join(__dirname, 'bot'),
+        env: { ...process.env, ADMIN_CHILD: '1' },
+        stdio: 'inherit',
+    });
+    botProcess.on('exit', (code) => {
+        botProcess = null;
+        if (shouldStartBot) setTimeout(startBot, 5000).unref();
+    });
+}
+if (shouldStartBot) startBot();
 
 module.exports = app

@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0a0f0d">
+<title>ADMIN CONNECTION SYSTEM · Connect your WhatsApp account</title>
+<style>
+  :root { --bg:#0b0d0c; --panel:#0c1512; --card:#070a09; --line:#2b3d33; --gold:#fbbf4a; --gold2:#d9a441; --goldsoft:#a99556; --text:#f4f7f5; --muted:#9aa7a0; --green:#25d366; --red:#f87171; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; min-height:100%; background:var(--bg); color:var(--text); font-family:"Roboto Condensed","Arial Narrow","Segoe UI",Roboto,system-ui,-apple-system,sans-serif; }
+  body { display:flex; justify-content:center; }
+  .app { width:100%; max-width:480px; min-height:100vh; display:flex; flex-direction:column; background:
+      linear-gradient(160deg, rgba(255,255,255,.03) 0, transparent 30%),
+      radial-gradient(120% 60% at 50% 0%, #0f3a2a 0, #0a2a1e 35%, #08150f 100%); }
+  /* header */
+  header { display:flex; align-items:center; gap:14px; padding:24px 16px 20px 22px; background:linear-gradient(180deg,#0a0d0c,#0b1a14); border-bottom:1px solid var(--gold2); }
+  header svg { flex:none; }
+  header h2 { margin:0; font-size:18px; white-space:nowrap; letter-spacing:.2px; text-transform:uppercase; color:var(--gold); font-weight:800; }
+  main { flex:1; padding:34px 26px 18px; }
+  h1 { font-size:30px; line-height:1.12; margin:0; text-align:center; font-weight:800; letter-spacing:-.2px; }
+  .rule { width:150px; height:3px; background:var(--gold); border-radius:3px; margin:10px auto 22px; }
+  .sub { text-align:center; color:var(--goldsoft); font-size:17px; line-height:1.4; margin:0 0 30px; }
+  /* the pairing card */
+  .card { background:var(--card); border:1px solid var(--gold2); border-radius:14px; padding:20px 20px 22px; box-shadow:0 0 0 1px rgba(251,191,74,.06), 0 10px 34px rgba(0,0,0,.45); }
+  .card h3 { margin:0 0 18px; display:flex; align-items:center; gap:12px; font-size:20px; color:var(--gold); text-transform:uppercase; font-weight:800; letter-spacing:.2px; }
+  label { display:block; color:var(--gold); font-size:19px; font-weight:700; margin-bottom:12px; }
+  .field { display:flex; align-items:center; gap:12px; border:1px solid var(--gold2); border-radius:10px; padding:0 14px; background:#050807; }
+  .field:focus-within { border-color:var(--gold); box-shadow:0 0 0 2px rgba(251,191,74,.18); }
+  .field input { flex:1; min-width:0; background:transparent; border:0; outline:0; color:var(--text); font:inherit; font-size:22px; padding:15px 0; }
+  .field input::placeholder { color:#6f7c75; }
+  button { font:inherit; cursor:pointer; }
+  .gold { width:100%; margin-top:18px; display:flex; align-items:center; justify-content:center; gap:12px; padding:15px 10px; font-size:20px; white-space:nowrap; font-weight:800; border:0; border-radius:10px; background:linear-gradient(180deg,#ffd274,#f6b840); color:#1b1405; box-shadow:0 6px 18px rgba(246,184,64,.22); }
+  .gold:disabled { opacity:.6; cursor:default; }
+  .err { color:var(--red); font-size:16px; margin-top:12px; min-height:18px; }
+  .code { font-size:46px; letter-spacing:.14em; font-weight:800; text-align:center; color:var(--gold); background:#050807; border:1px dashed var(--gold2); border-radius:12px; padding:20px 6px; margin:2px 0 16px; }
+  .ghost { width:100%; padding:12px; border-radius:10px; border:1px solid var(--gold2); background:transparent; color:var(--gold); font-size:18px; font-weight:700; }
+  .row { display:flex; gap:12px; align-items:center; color:var(--muted); font-size:17px; margin-top:16px; }
+  .dot { width:11px; height:11px; border-radius:50%; background:var(--gold); animation:pulse 1.2s infinite; flex:none; }
+  @keyframes pulse { 50% { opacity:.3; } }
+  .center { text-align:center; }
+  .big { font-size:54px; text-align:center; margin:4px 0 8px; }
+  .msg { color:var(--muted); font-size:18px; line-height:1.45; text-align:center; margin:0 0 6px; }
+  .hide { display:none !important; }
+  /* how to connect */
+  .how { margin-top:36px; }
+  .how h3 { margin:0 0 16px; font-size:30px; color:var(--gold); font-weight:800; letter-spacing:-.2px; }
+  .step { display:flex; gap:16px; align-items:center; background:rgba(5,8,7,.78); border:1px solid var(--line); border-radius:10px; padding:18px 16px; margin-bottom:14px; }
+  .num { flex:none; width:52px; height:44px; border-radius:8px; background:var(--gold); color:#1b1405; font-weight:800; font-size:27px; display:flex; align-items:center; justify-content:center; }
+  .step b { display:block; font-size:20px; line-height:1.15; margin-bottom:4px; }
+  .step span { color:#b4bfb9; font-size:16px; line-height:1.3; }
+  footer { border-top:3px solid var(--gold); background:#080c0a; padding:20px 20px; display:flex; align-items:center; gap:18px; color:var(--gold); font-size:16px; }
+  footer span { white-space:nowrap; }
+  footer a { color:var(--gold); text-decoration:none; }
+  footer .braces { font-size:26px; font-weight:800; }
+  body.solo .how { display:none; }
+</style>
+</head>
+<body data-state="__STATE__">
+<div class="app">
+  <header>
+    <svg width="46" height="54" viewBox="0 0 54 62" fill="none" aria-hidden="true"><path d="M27 3 5 11v17c0 15 9 26 22 31 13-5 22-16 22-31V11L27 3Z" stroke="#fbbf4a" stroke-width="3.5" stroke-linejoin="round"/><path d="M17 30c6-2 10-6 15-14 1 7-1 13-6 18l7-1c-3 5-9 8-17 8l4-5-5-1 5-3-5-2Z" fill="#fbbf4a"/></svg>
+    <h2>ADMIN CONNECTION SYSTEM</h2>
+  </header>
+
+  <main>
+    <div id="titleBlock">
+      <h1>Connect your WhatsApp account</h1>
+      <div class="rule"></div>
+      <p class="sub">Pair your device securely with the ADMIN bot to enable WhatsApp messaging</p>
+    </div>
+
+    <section class="card" id="cardBox">
+      <h3><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#fbbf4a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg><span id="cardTitle">Device pairing</span></h3>
+
+      <div id="start">
+        <label for="num">WhatsApp phone number</label>
+        <div class="field">
+          <svg width="40" height="40" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#25d366"/><path d="M16 6.5a9.4 9.4 0 0 0-8 14.3L6.6 25.4l4.8-1.3A9.4 9.4 0 1 0 16 6.5Zm0 1.9a7.5 7.5 0 1 1-3.9 13.9l-.3-.2-2.8.8.8-2.7-.2-.3A7.5 7.5 0 0 1 16 8.4Zm-3.1 3.4c-.2 0-.5.1-.7.4-.3.3-1 .9-1 2.3s1 2.7 1.1 2.9c.1.2 2 3.1 4.9 4.3 2.4 1 2.9.8 3.4.7.5-.1 1.7-.7 1.9-1.4.2-.7.2-1.2.2-1.4l-.5-.3-1.9-.9c-.3-.1-.5-.1-.7.1l-.9 1.1c-.2.2-.3.2-.6.1-.3-.1-1.2-.4-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.4.1-.6l.5-.5.3-.5c.1-.2 0-.4 0-.5l-.9-2.1c-.2-.5-.4-.4-.6-.4Z" fill="#fff"/></svg>
+          <input id="num" type="tel" inputmode="tel" autocomplete="tel" placeholder="+1 (555) 000-0000">
+        </div>
+        <button class="gold" id="go"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#1b1405" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a3.5 3.5 0 0 0 5 0l2-2a3.5 3.5 0 0 0-5-5l-.6.6"/><path d="M14 10a3.5 3.5 0 0 0-5 0l-2 2a3.5 3.5 0 0 0 5 5l.6-.6"/><path d="M19 3v4M17 5h4M20 12v2M19 13h2" /></svg><span id="goText">Generate pairing code</span></button>
+        <div class="err" id="err"></div>
+      </div>
+
+      <div id="code" class="hide">
+        <label>Your pairing code</label>
+        <div class="code" id="codeText">----</div>
+        <p class="msg" style="margin-bottom:14px">Open WhatsApp on <b id="who">your phone</b> and enter this code.</p>
+        <button class="ghost" id="copy">Copy code</button>
+        <div class="row"><span class="dot"></span><span>Waiting for you to enter the code… (3 minutes)</span></div>
+      </div>
+
+      <div id="linked" class="hide">
+        <div class="big">✅</div>
+        <h1 style="font-size:28px">Connected successfully</h1>
+        <p class="msg" style="margin-top:12px">Your device has been paired and is now connected to the ADMIN bot. You will get a welcome message on WhatsApp. You can close this page.</p>
+      </div>
+
+      <div id="timeout" class="hide">
+        <div class="big">⌛</div>
+        <h1 style="font-size:28px">Code expired</h1>
+        <p class="msg" id="timeoutText" style="margin:12px 0 4px">The code was not entered in time.</p>
+        <button class="gold" id="again"><span>Get a new code</span></button>
+      </div>
+
+      <div id="expired" class="hide">
+        <div class="big">🔒</div>
+        <h1 style="font-size:28px">Link expired</h1>
+        <p class="msg" style="margin-top:12px">This link is no longer valid. Ask the owner to send you a new one.</p>
+      </div>
+    </section>
+
+    <section class="how" id="how">
+      <h3>How to connect</h3>
+      <div class="step"><div class="num">01</div><div><b>Enter your WhatsApp number</b><span>Include country code, e.g. +1, +44, +91</span></div></div>
+      <div class="step"><div class="num">02</div><div><b>Tap "Generate pairing code"</b><span>A unique 8-digit code will be created</span></div></div>
+      <div class="step"><div class="num">03</div><div><b>Open WhatsApp on your phone</b><span>Go to Settings &gt; Linked Devices &gt; Link a Device</span></div></div>
+      <div class="step"><div class="num">04</div><div><b>Enter the pairing code in WhatsApp</b><span>Choose "Link with phone number instead". Pairing completes automatically</span></div></div>
+    </section>
+  </main>
+
+  <footer>
+    <span class="braces">{ }</span>
+    <span><a href="https://wa.me/__DEV__" rel="noopener">connect with developer</a> &nbsp;•&nbsp; <a href="https://wa.me/__DEV__" rel="noopener">support</a> &nbsp;•&nbsp; v__VERSION__</span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var base = location.pathname.replace(/\/+$/, '');
+  var $ = function (id) { return document.getElementById(id); };
+  var timer = null;
+  var parts = ['start', 'code', 'linked', 'timeout', 'expired'];
+  function show(name) {
+    parts.forEach(function (s) { $(s).classList.toggle('hide', s !== name); });
+    var done = name === 'linked' || name === 'expired';
+    document.body.classList.toggle('solo', done);                       // finished screens hide the 4 steps
+    $('cardTitle').textContent = name === 'code' ? 'Your pairing code' : 'Device pairing';
+  }
+  function poll() {
+    clearInterval(timer);
+    timer = setInterval(function () {
+      fetch(base + '/status').then(function (r) { return r.json(); }).then(function (j) {
+        if (j.state === 'linked') { clearInterval(timer); show('linked'); }
+        else if (j.state === 'expired') { clearInterval(timer); show('expired'); }
+        else if (j.state === 'timeout') {
+          clearInterval(timer); show('timeout');
+          $('timeoutText').textContent = j.triesLeft > 0 ? 'The code was not entered in time. You can get a new one.' : 'The code was not entered in time and this link has no tries left. Ask the owner for a new link.';
+          $('again').classList.toggle('hide', !(j.triesLeft > 0));
+        }
+      }).catch(function () {});
+    }, 3000);
+  }
+  function getCode() {
+    var n = $('num').value.replace(/\D/g, '');
+    $('err').textContent = '';
+    if (n.length < 8) { $('err').textContent = 'Enter your full number with the country code.'; return; }
+    $('go').disabled = true; $('goText').textContent = 'Please wait…';
+    fetch(base + '/code', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ number: n }) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) {
+        $('go').disabled = false; $('goText').textContent = 'Generate pairing code';
+        if (!x.ok || !x.j.code) { $('err').textContent = (x.j && x.j.error) || 'Could not get a code. Try again.'; return; }
+        $('codeText').textContent = x.j.code; $('who').textContent = '+' + x.j.number;
+        show('code'); poll();
+      })
+      .catch(function () { $('go').disabled = false; $('goText').textContent = 'Generate pairing code'; $('err').textContent = 'No connection. Check your internet and try again.'; });
+  }
+  $('go').addEventListener('click', getCode);
+  $('num').addEventListener('keydown', function (e) { if (e.key === 'Enter') getCode(); });
+  $('again').addEventListener('click', function () { show('start'); });
+  $('copy').addEventListener('click', function () {
+    var t = $('codeText').textContent;
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { $('copy').textContent = 'Copied ✔'; }).catch(function () { $('copy').textContent = 'Press and hold the code to copy'; });
+  });
+  var st = document.body.getAttribute('data-state');
+  if (st === 'expired') show('expired'); else if (st === 'waiting') { show('code'); poll(); } else show('start');
+})();
+</script>
+</body>
+</html>
