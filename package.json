@@ -4,12 +4,15 @@
   "description": "ADMIN-MD WhatsApp pairing code and QR session site.",
   "main": "admin.js",
   "scripts": {
-    "start": "pm2 start admin.js --deep-monitoring --attach --name ADMIN-MD",
+    "start": "node admin.js",
     "postinstall": "npm --prefix bot install --no-audit --no-fund",
     "bot": "node bot/ADMIN.js",
     "bot:test": "node bot/test/run.js",
     "stop": "pm2 stop ADMIN-MD",
     "restart": "pm2 restart ADMIN-MD"
+  },
+  "engines": {
+    "node": ">=20.0.0"
   },
   "dependencies": {
     "@whiskeysockets/baileys": "npm:wileys",              

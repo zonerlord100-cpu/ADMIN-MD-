@@ -136,6 +136,11 @@ t('outlog + telegram + custom domain modules load cleanly', () => {
   assert(typeof require('../lib/telegram').notice === 'function' && typeof require('../lib/telegram').startPolling === 'function');
   assert(typeof require('../lib/customdomain').on === 'function' && require('../lib/customdomain').on() === false);
 });
+t('hosted root launcher leaves the assigned public port to the bot webpair server', () => {
+  const src = fs.readFileSync(path.join(root, '../admin.js'), 'utf8');
+  assert(src.includes('const serveLegacySite = !shouldStartBot || !HOSTED'));
+  assert(src.includes('if (serveLegacySite)'));
+});
 t('sentlog.deleteAll supports a time-bounded scope', () => {
   const sl = require('../lib/sentlog');
   assert(sl.deleteAll.constructor.name === 'AsyncFunction');

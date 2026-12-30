@@ -17,6 +17,7 @@
           }
      ],
     "env": {
+      "OWNER_NUMBER": {"description":"WhatsApp account to pair, digits only with country code (required)","required":true},
       "START_BOT": {"description":"Start the WhatsApp bot in the same dyno","value":"true"},
       "TELEGRAM_BOT_TOKEN": {"description":"Telegram command and notification bot token","required":false},
       "TELEGRAM_MEMORY_TOKEN": {"description":"Second Telegram bot token for permanent memory","required":false},
