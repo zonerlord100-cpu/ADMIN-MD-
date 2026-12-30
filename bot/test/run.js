@@ -149,6 +149,30 @@ t('web pairing uses the current WhatsApp Web version and returns the actual fail
   assert(src.includes('err.message'));
   assert(page.includes('data.error'));
 });
+t('.pair allows the configured owner number when called by the owner', async () => {
+  const main = require('../commands/main');
+  const pairing = require('../lib/pairing');
+  const originalStartPairing = pairing.startPairing;
+  const oldOwnerNumber = process.env.OWNER_NUMBER;
+  let pairedNumber = '';
+  const sent = [];
+  process.env.OWNER_NUMBER = '2349129090283';
+  pairing.startPairing = async (number) => { pairedNumber = number; return { code: 'ABCD1234' }; };
+  const sock = {
+    onWhatsApp: async () => [{ exists: true }],
+    sendMessage: async (to, content) => { sent.push(content); return {}; },
+  };
+  try {
+    await main.handleMainCommand(sock, { key: { id: 'test' } }, '2349129090283@s.whatsapp.net',
+      '2349129090283@s.whatsapp.net', 'pair', ['2349129090283']);
+    assert.strictEqual(pairedNumber, '2349129090283');
+    assert(sent.some((content) => String(content.text || content.caption || '').includes('ABCD-1234')));
+  } finally {
+    pairing.startPairing = originalStartPairing;
+    if (oldOwnerNumber === undefined) delete process.env.OWNER_NUMBER;
+    else process.env.OWNER_NUMBER = oldOwnerNumber;
+  }
+});
 t('sentlog.deleteAll supports a time-bounded scope', () => {
   const sl = require('../lib/sentlog');
   assert(sl.deleteAll.constructor.name === 'AsyncFunction');
@@ -204,15 +228,58 @@ t('Jarvis chat: silent task execution is documented and wired', () => {
   const src = fs.readFileSync(path.join(root, 'lib/jarvis.js'), 'utf8');
   assert(src.includes('silent') && src.includes('"silent":true'));
 });
-t('webpair trusts cloudflared\'s own announced URL directly (no flaky self-probe, no exit-listener leak)', () => {
+t('webpair normalizes public URLs and permits pairing the configured owner number', async () => {
   const src = fs.readFileSync(path.join(root, 'lib/webpair.js'), 'utf8');
   assert(!src.includes('startHealthCheck') && src.includes('installExitHook'));
   delete require.cache[require.resolve('../lib/webpair')];
+  const oldWebpairUrl = process.env.WEBPAIR_URL;
+  const oldOwnerNumber = process.env.OWNER_NUMBER;
   process.env.WEBPAIR_ENABLED = 'true'; process.env.WEBPAIR_PORT = '18799';
+  process.env.WEBPAIR_URL = 'https://pair.example.com/extra/path?unused=yes#fragment';
   const wp = require('../lib/webpair');
-  const before = process.listenerCount('exit');
-  wp.start(); wp.start(); wp.start();   // calling start() repeatedly must add the exit hook only once, not once per call
-  assert(process.listenerCount('exit') - before <= 1, 'added ' + (process.listenerCount('exit') - before) + ' listeners for 3 start() calls');
+  try {
+    assert.strictEqual(wp.platformUrl(), 'https://pair.example.com');
+    const generated = wp.makeLink();
+    assert.match(generated.url, /^https:\/\/pair\.example\.com\/p\/[a-f0-9]{48}$/);
+    const before = process.listenerCount('exit');
+    wp.start(); wp.start(); wp.start();   // calling start() repeatedly must add the exit hook only once, not once per call
+    assert(process.listenerCount('exit') - before <= 1, 'added ' + (process.listenerCount('exit') - before) + ' listeners for 3 start() calls');
+
+    const pairing = require('../lib/pairing');
+    const context = require('../lib/context');
+    const originalStartPairing = pairing.startPairing;
+    const oldSock = context.current.sock;
+    const link = wp.makeLink();
+    process.env.OWNER_NUMBER = '2349129090283';
+    pairing.startPairing = async (number) => ({ code: number === '2349129090283' ? 'ABCD1234' : '' });
+    context.current.sock = {
+      onWhatsApp: async () => [{ exists: true }],
+      sendMessage: async () => ({}),
+    };
+    try {
+      let response;
+      for (let i = 0; i < 20; i++) {
+        try {
+          response = await fetch(`http://127.0.0.1:18799/p/${link.secret}/code`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ number: '2349129090283' }),
+          });
+          break;
+        } catch { await new Promise((resolve) => setTimeout(resolve, 50)); }
+      }
+      assert(response, 'web pairing server did not start');
+      assert.strictEqual(response.status, 200);
+      assert.strictEqual((await response.json()).number, '2349129090283');
+    } finally {
+      pairing.startPairing = originalStartPairing;
+      context.current.sock = oldSock;
+    }
+  } finally {
+    if (oldOwnerNumber === undefined) delete process.env.OWNER_NUMBER;
+    else process.env.OWNER_NUMBER = oldOwnerNumber;
+    if (oldWebpairUrl === undefined) delete process.env.WEBPAIR_URL;
+    else process.env.WEBPAIR_URL = oldWebpairUrl;
+  }
 });
 
 t('.vv detects BOTH real view-once shapes (wrapper AND inner-flag), never a normal image', async () => {

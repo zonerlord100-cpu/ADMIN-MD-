@@ -14,7 +14,6 @@ const { als } = require('../../lib/context');
 const pkg = require('../../package.json');
 
 const say = (sock, from, title, lines) => sock.sendMessage(from, { text: `${frame(title)}\n${[].concat(lines).join('\n')}\n${TOP}` });
-const ownerNum = () => (process.env.OWNER_NUMBER || '').replace(/\D/g, '');
 const botName = () => process.env.BOT_NAME || 'ADMIN-MD';
 const link = (...names) => { for (const n of names) { const v = (process.env[n] || '').trim(); if (/^https?:\/\//i.test(v)) return v; } return ''; };
 
@@ -68,7 +67,6 @@ async function handleMainCommand(sock, msg, from, senderJid, command, args) {
       const pairing = require('../../lib/pairing');
       const { number } = takeNumber(args);
       if (!number) return say(sock, from, '🔗 PAIR', [` ➤ ${settings.getPrefix()}pair <number>`, ' ➤ Example: .pair 2349012345678', ' ➤ The person gets a code to type', '    in WhatsApp → Linked Devices.', ` ➤ Paired now: ${pairing.count()} / ${pairing.LIMIT}`]);
-      if (number === ownerNum()) return say(sock, from, '🔗 PAIR', [' ➤ That is your own number.']);
       try {
         const [check] = await sock.onWhatsApp(number + '@s.whatsapp.net').catch(() => []);
         if (check && check.exists === false) return say(sock, from, '🔗 PAIR', [` ➤ +${number} is not on WhatsApp.`]);

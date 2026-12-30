@@ -11,7 +11,7 @@
 // SAFETY (a paired person gets a high rank, so the link must not be open to the whole internet)
 //   • links exist only when YOU make one with .pairlink, are used once, and expire
 //   • the server listens on 127.0.0.1 only; the outside world reaches it through a tunnel (see below)
-//   • every request is rate-limited per address; the owner's number and already-paired numbers are refused
+//   • every request is rate-limited per address; already-paired numbers are refused
 //   • you get a WhatsApp message when somebody asks for a code and when they are linked
 //
 // REACHING IT FROM OUTSIDE (a phone has no public address, so a tunnel is needed):
@@ -41,10 +41,22 @@ const links = new Map();                       // secret -> { created, expires, 
 // the public address the hosting platform itself gives this app (any of them), or '' when there is none
 function platformUrl() {
   const e = process.env;
-  const https = (h) => (h ? (/^https?:\/\//.test(h) ? h : `https://${h}`) : '');
-  return String(e.WEBPAIR_URL || e.PUBLIC_URL || e.RENDER_EXTERNAL_URL || https(e.RAILWAY_PUBLIC_DOMAIN) || https(e.KOYEB_PUBLIC_DOMAIN) ||
-    (e.FLY_APP_NAME ? `https://${e.FLY_APP_NAME}.fly.dev` : '') || (e.HEROKU_APP_NAME ? `https://${e.HEROKU_APP_NAME}.herokuapp.com` : '') ||
-    (e.REPL_SLUG && e.REPL_OWNER ? `https://${e.REPL_SLUG}.${e.REPL_OWNER}.repl.co` : '') || '').replace(/\/+$/, '');
+  const candidates = [
+    e.WEBPAIR_URL, e.PUBLIC_URL, e.RENDER_EXTERNAL_URL,
+    e.RAILWAY_PUBLIC_DOMAIN && `https://${e.RAILWAY_PUBLIC_DOMAIN}`,
+    e.KOYEB_PUBLIC_DOMAIN && `https://${e.KOYEB_PUBLIC_DOMAIN}`,
+    e.FLY_APP_NAME && `https://${e.FLY_APP_NAME}.fly.dev`,
+    e.HEROKU_APP_NAME && `https://${e.HEROKU_APP_NAME}.herokuapp.com`,
+    e.REPL_SLUG && e.REPL_OWNER && `https://${e.REPL_SLUG}.${e.REPL_OWNER}.repl.co`,
+  ];
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    try {
+      const url = new URL(/^https?:\/\//i.test(candidate) ? candidate : `https://${candidate}`);
+      if (url.protocol === 'http:' || url.protocol === 'https:') return url.origin;
+    } catch { /* try the next configured public address */ }
+  }
+  return '';
 }
 
 let server = null, publicUrl = platformUrl(), tunnel = null;
@@ -283,8 +295,6 @@ async function handle(req, res) {
     try { number = String(JSON.parse(await readBody(req)).number || '').replace(/\D/g, ''); } catch { /* invalid */ }
     number = require('./phone').normalizePhone(number);
     if (!number || number.length < 8 || number.length > 15) return send(res, 400, { error: 'Enter your full number with the country code, for example 2349012345678.' });
-    if (number === String(process.env.OWNER_NUMBER || '').replace(/\D/g, '')) return send(res, 400, { error: 'That is this bot\'s own number. Use your own number.' });
-    if (number === String(require('./brand').DEV_NUMBER || '').replace(/\D/g, '')) return send(res, 400, { error: 'That number is reserved. Use your own number.' });
     const sock = require('./context').current.sock;
     if (!sock) return send(res, 503, { error: 'The bot is reconnecting. Try again in a minute.' });
     try { const [c] = await sock.onWhatsApp(number + '@s.whatsapp.net').catch(() => []); if (c && c.exists === false) return send(res, 400, { error: 'That number is not on WhatsApp.' }); } catch { /* checking is optional */ }
@@ -353,4 +363,4 @@ function start() {
   server.unref && server.unref();
 }
 
-module.exports = { start, makeLink, reach, ENABLED, TTL_MS, MAX_TRIES, bugUrl, ownerBugUrl };
+module.exports = { start, makeLink, reach, ENABLED, TTL_MS, MAX_TRIES, bugUrl, ownerBugUrl, platformUrl };
