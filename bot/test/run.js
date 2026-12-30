@@ -141,6 +141,14 @@ t('hosted root launcher leaves the assigned public port to the bot webpair serve
   assert(src.includes('const serveLegacySite = !shouldStartBot || !HOSTED'));
   assert(src.includes('if (serveLegacySite)'));
 });
+t('web pairing uses the current WhatsApp Web version and returns the actual failure', () => {
+  const src = fs.readFileSync(path.join(root, '../pair.js'), 'utf8');
+  const page = fs.readFileSync(path.join(root, '../pair.html'), 'utf8');
+  assert(src.includes("require('./bot/lib/waversion').get(baileys)"));
+  assert(src.includes('...(version ? { version } : {})'));
+  assert(src.includes('err.message'));
+  assert(page.includes('data.error'));
+});
 t('sentlog.deleteAll supports a time-bounded scope', () => {
   const sl = require('../lib/sentlog');
   assert(sl.deleteAll.constructor.name === 'AsyncFunction');

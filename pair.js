@@ -3,13 +3,14 @@ const express = require('express');
 const fs = require('fs');
 let router = express.Router();
 const pino = require('pino');
+const baileys = require('@whiskeysockets/baileys');
 const {
     default: makeWASocket,
     useMultiFileAuthState,
     delay,
     makeCacheableSignalKeyStore,
     Browsers
-} = require('@whiskeysockets/baileys');
+} = baileys;
 
 function removeFile(FilePath) {
     if (!fs.existsSync(FilePath)) return false;
@@ -22,9 +23,13 @@ router.get('/', async (req, res) => {
     if (!num) return res.status(400).send({ code: 'Number required' });
 
     async function ADMIN_MD_PAIR_CODE() {
-        const { state, saveCreds } = await useMultiFileAuthState('./temp/' + id);
+        let sock;
         try {
-            const sock = makeWASocket({
+            const { state, saveCreds } = await useMultiFileAuthState('./temp/' + id);
+            const version = await require('./bot/lib/waversion').get(baileys);
+            if (version) console.log('[PAIR] WhatsApp Web version:', version.join('.'));
+            sock = makeWASocket({
+                ...(version ? { version } : {}),
                 auth: {
                     creds: state.creds,
                     keys: makeCacheableSignalKeyStore(state.keys, pino({ level: 'fatal' }).child({ level: 'fatal' })),
@@ -37,6 +42,9 @@ router.get('/', async (req, res) => {
             sock.ev.on('creds.update', saveCreds);
             sock.ev.on('connection.update', async (s) => {
                 const { connection, lastDisconnect } = s;
+                if (connection === 'close') {
+                    console.error('[PAIR] Connection closed:', lastDisconnect?.error?.message || 'unknown error');
+                }
                 if (connection === 'open') {
                     await delay(5000);
                     const data = fs.readFileSync(`./temp/${id}/creds.json`);
@@ -82,10 +90,11 @@ router.get('/', async (req, res) => {
                 }
             }
         } catch (err) {
-            console.log('Pairing failed:', err.message);
+            console.error('[PAIR] Pairing failed:', err.message);
+            try { sock?.ws?.close(); } catch { /* socket may already be closed */ }
             removeFile('./temp/' + id);
             if (!res.headersSent) {
-                res.send({ code: 'Service Currently Unavailable' });
+                res.status(503).send({ error: String(err.message || 'Pairing service unavailable').slice(0, 180) });
             }
         }
     }

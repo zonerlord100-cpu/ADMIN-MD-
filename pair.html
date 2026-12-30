@@ -103,13 +103,14 @@ form.addEventListener('submit', async e => {
     // Change '/code' if your server uses a different pairing route
     const res = await fetch('/code?number=' + number);
     const data = await res.json();
-    if (!res.ok || !data.code || !/^[A-Z0-9-]{8,9}$/i.test(data.code)) throw new Error();
+    if (!res.ok) throw new Error(data.error || 'Pairing service unavailable. Try again shortly.');
+    if (!data.code || !/^[A-Z0-9-]{8,9}$/i.test(data.code)) throw new Error('The server did not return a valid pairing code.');
     result.innerHTML = 'Your pairing code<b></b>';
     result.querySelector('b').textContent = data.code;
     copy.textContent = 'Copy code';
     copy.hidden = false;
-  } catch {
-    result.textContent = 'Could not get a code. Check that the server is running, then try again.';
+  } catch (error) {
+    result.textContent = error instanceof Error ? error.message : 'Could not get a code. Check that the server is running, then try again.';
   } finally {
     btn.disabled = false;
   }
